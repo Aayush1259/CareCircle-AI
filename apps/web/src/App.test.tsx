@@ -64,7 +64,7 @@ vi.mock("@/context/AppDataContext", () => ({
 describe("App", () => {
   it("renders the dashboard route", async () => {
     render(
-      <MemoryRouter initialEntries={["/dashboard"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter initialEntries={["/dashboard"]}>
         <App />
       </MemoryRouter>,
     );

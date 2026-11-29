@@ -222,45 +222,21 @@ export const AppShell = () => {
   return (
     <div className="min-h-screen min-h-[100svh] overflow-x-hidden bg-bg text-textPrimary selection:bg-brand/10 selection:text-brand">
       <aside className="sidebar-scroll fixed left-0 top-0 hidden h-screen min-h-screen min-h-[100svh] w-[296px] overflow-y-auto border-r border-slate-100/90 bg-white/68 px-5 py-7 backdrop-blur-2xl lg:flex lg:flex-col">
-        <motion.div
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          className="relative overflow-hidden rounded-[2rem] border border-white/85 bg-[linear-gradient(180deg,rgba(255,255,255,0.94),rgba(243,246,255,0.84))] p-5 text-textPrimary shadow-premium backdrop-blur-2xl"
-        >
-          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-brand via-brandLight to-brandDark/80" />
-          <div className="absolute -right-8 -top-10 h-28 w-28 rounded-full bg-brand/12 blur-3xl" />
-          <div className="absolute -left-8 bottom-0 h-24 w-24 rounded-full bg-cyan-300/10 blur-3xl" />
-
-          <div className="relative z-10">
-            <div className="mb-5 flex items-center gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[1.15rem] bg-gradient-to-br from-brand via-brand to-brandDark text-white shadow-[0_18px_34px_-18px_rgba(79,70,229,0.55)] ring-1 ring-white/40">
-                <HeartHandshake className="h-5 w-5" />
-              </div>
-              <div className="min-w-0">
-                <p className="truncate font-['Outfit'] text-[0.98rem] font-bold tracking-tight text-textPrimary">CareCircle AI</p>
-                <p className="mt-0.5 text-[0.62rem] font-bold uppercase tracking-[0.24em] text-textSecondary/68">
-                  Connected care workspace
-                </p>
-              </div>
-            </div>
-            <h1 className="font-['Outfit'] text-[1.42rem] font-bold leading-tight tracking-tight text-textPrimary">Calm care, <br/> every day.</h1>
-            <p className="mt-3.5 max-w-[15rem] text-[0.82rem] leading-6 text-textSecondary/90">
-              Medication, appointments, documents, and family coordination in one professional workspace.
-            </p>
-            <div className="mt-5 inline-flex rounded-full border border-brand/10 bg-brandSoft/90 px-3.5 py-1.5 text-[0.62rem] font-bold uppercase tracking-[0.22em] text-brandDark shadow-[0_12px_24px_-20px_rgba(79,70,229,0.35)]">
-              {roleTitle}
-            </div>
-            <div className="mt-5 grid grid-cols-2 gap-2.5">
-              <div className="rounded-[1.35rem] border border-white/85 bg-white/82 px-4 py-3 shadow-[0_16px_30px_-24px_rgba(15,23,42,0.28)]">
-                <p className="text-[0.62rem] font-bold uppercase tracking-[0.22em] text-textSecondary/62">Unread</p>
-                <p className="mt-2 font-['Outfit'] text-[1.15rem] font-bold text-textPrimary">{unreadCount}</p>
-              </div>
-              <div className="rounded-[1.35rem] border border-white/85 bg-white/82 px-4 py-3 shadow-[0_16px_30px_-24px_rgba(15,23,42,0.28)]">
-                <p className="text-[0.62rem] font-bold uppercase tracking-[0.22em] text-textSecondary/62">Insights</p>
-                <p className="mt-2 font-['Outfit'] text-[1.15rem] font-bold text-textPrimary">{activeInsights.length}</p>
-              </div>
-            </div>
-          </div>
+        {/* Compact brand lockup. shrink-0: in this fixed-height flex column a shrinkable
+            card with overflow-hidden was squeezed and clipped on laptop screens. Role and
+            unread count already show in the top bar. */}
+        <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className="shrink-0">
+          <Link to="/dashboard" className="flex items-center gap-3 rounded-[1.4rem] px-2 py-1.5 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/15">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[1.15rem] bg-gradient-to-br from-brand via-brand to-brandDark text-white shadow-[0_18px_34px_-18px_rgba(79,70,229,0.55)]">
+              <HeartHandshake className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate font-['Outfit'] text-[1.05rem] font-bold leading-tight tracking-tight text-textPrimary">CareCircle AI</span>
+              <span className="mt-0.5 block truncate text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-textSecondary">
+                {roleTitle}
+              </span>
+            </span>
+          </Link>
         </motion.div>
 
         <nav aria-label="Primary navigation" className="mt-8 flex-1 space-y-1">
@@ -273,7 +249,7 @@ export const AppShell = () => {
             >
               <NavLink
                 to={to}
-                className={({ isActive }) =>
+                className={({ isActive }: { isActive: boolean }) =>
                   cn(
                     "group flex min-h-[48px] items-center gap-3 rounded-[1.2rem] px-3.5 py-2.5 text-[0.85rem] font-bold tracking-tight transition-all duration-300 focus:outline-none",
                     isActive
@@ -440,7 +416,7 @@ export const AppShell = () => {
             <NavLink
               key={to}
               to={to}
-              className={({ isActive }) =>
+              className={({ isActive }: { isActive: boolean }) =>
                 cn(
                   "flex min-h-[2.8rem] min-w-0 flex-col items-center justify-center rounded-[1rem] px-1 py-1.5 text-[0.52rem] font-bold uppercase tracking-[0.14em] transition-all duration-300 sm:min-h-[3.1rem] sm:rounded-[1.2rem] sm:text-[0.58rem] sm:tracking-[0.16em]",
                   isActive ? "bg-brand text-white shadow-brand/20 shadow-lg" : "text-textSecondary hover:bg-slate-50",

@@ -197,7 +197,7 @@ export const JournalPage = () => {
               <Input
                 value={query}
                 placeholder="Search entries..."
-                className="pl-11 h-12 rounded-2xl"
+                className="pl-11 sm:pl-11 h-12 rounded-2xl"
                 onChange={(event) => setQuery(event.target.value)}
               />
             </div>

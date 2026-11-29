@@ -161,7 +161,7 @@ export const EmergencyPage = () => {
           <div className={secondaryActionGrid}>
             <Button
               variant="secondary"
-              className="min-h-[54px] rounded-2xl bg-white/10 border-white/5 text-white hover:bg-white/15"
+              className="min-h-[54px] rounded-2xl bg-white/10 bg-none border-white/20 text-white hover:bg-white/20 hover:bg-none"
               onClick={() => {
                 if (!patient.primaryDoctorPhone) {
                   toast.error("No doctor phone saved.");
@@ -173,18 +173,18 @@ export const EmergencyPage = () => {
               <PhoneCall className="h-4 w-4" />
               Call Now
             </Button>
-            <Button variant="secondary" className="min-h-[54px] rounded-2xl bg-white/10 border-white/5 text-white hover:bg-white/15" onClick={printCard}>
+            <Button variant="secondary" className="min-h-[54px] rounded-2xl bg-white/10 bg-none border-white/20 text-white hover:bg-white/20 hover:bg-none" onClick={printCard}>
               <Download className="h-4 w-4" />
               Download PDF
             </Button>
             {canShareEmergency ? (
-              <Button variant="secondary" className="min-h-[54px] rounded-2xl bg-white/10 border-white/5 text-white hover:bg-white/15" onClick={() => void openShareTools()}>
+              <Button variant="secondary" className="min-h-[54px] rounded-2xl bg-white/10 bg-none border-white/20 text-white hover:bg-white/20 hover:bg-none" onClick={() => void openShareTools()}>
                 <Share2 className="h-4 w-4" />
                 Share Family
               </Button>
             ) : null}
             {canShareEmergency ? (
-              <Button variant="secondary" className="min-h-[54px] rounded-2xl bg-white/10 border-white/5 text-white hover:bg-white/15" onClick={() => void openQrTools()}>
+              <Button variant="secondary" className="min-h-[54px] rounded-2xl bg-white/10 bg-none border-white/20 text-white hover:bg-white/20 hover:bg-none" onClick={() => void openQrTools()}>
                 <QrCode className="h-4 w-4" />
                 QR Link
               </Button>

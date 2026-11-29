@@ -389,14 +389,14 @@ export const DocumentsPage = () => {
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-textSecondary group-focus-within:text-brand transition-colors" />
             <Input
               value={search}
-              className="pl-11 h-12 rounded-xl"
+              className="pl-11 sm:pl-11 h-12 rounded-xl"
               placeholder="Search everything..."
               onChange={(event) => setSearch(event.target.value)}
             />
           </div>
           <div className="relative group">
             <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-textSecondary group-focus-within:text-brand transition-colors" />
-            <Select value={dateRange} className="pl-11 h-12 rounded-xl" onChange={(event) => setDateRange(event.target.value)}>
+            <Select value={dateRange} className="pl-11 sm:pl-11 h-12 rounded-xl" onChange={(event) => setDateRange(event.target.value)}>
               <option value="all">All time</option>
               <option value="30">Last 30 days</option>
               <option value="90">Last 3 months</option>
@@ -405,7 +405,7 @@ export const DocumentsPage = () => {
           </div>
           <div className="relative group">
             <Filter className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-textSecondary group-focus-within:text-brand transition-colors" />
-            <Select value={categoryFilter} className="pl-11 h-12 rounded-xl" onChange={(event) => setCategoryFilter(event.target.value as any)}>
+            <Select value={categoryFilter} className="pl-11 sm:pl-11 h-12 rounded-xl" onChange={(event) => setCategoryFilter(event.target.value as any)}>
               {categoryOptions.map((item) => (
                 <option key={item.value} value={item.value}>{item.label}</option>
               ))}

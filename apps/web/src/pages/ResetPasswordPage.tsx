@@ -51,7 +51,7 @@ export const ResetPasswordPage = () => {
               <Input
                 required
                 type="password"
-                className="pl-11"
+                className="pl-11 sm:pl-11"
                 value={password}
                 placeholder="Create a new password"
                 onChange={(event) => setPassword(event.target.value)}

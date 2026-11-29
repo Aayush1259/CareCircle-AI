@@ -1,10 +1,20 @@
+// "2026-07-21" is a calendar date, not an instant. `new Date("2026-07-21")` reads it as
+// midnight UTC, which is still July 20 anywhere west of UTC, so date-only values are
+// built as local dates instead.
+const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+export const parseDate = (value: string) => {
+  const m = DATE_ONLY.exec(value);
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(value);
+};
+
 export const formatDate = (value?: string) =>
   value
     ? new Intl.DateTimeFormat("en-US", {
         month: "short",
         day: "numeric",
         year: "numeric",
-      }).format(new Date(value))
+      }).format(parseDate(value))
     : "";
 
 export const formatTime = (value?: string) => {
@@ -38,7 +48,7 @@ export const relativeTime = (value?: string) => {
 
 export const calcAge = (dob?: string) => {
   if (!dob) return 0;
-  const birth = new Date(dob);
+  const birth = parseDate(dob);
   const today = new Date();
   let age = today.getFullYear() - birth.getFullYear();
   const monthDiff = today.getMonth() - birth.getMonth();
@@ -49,4 +59,3 @@ export const calcAge = (dob?: string) => {
 };
 
 export const sentenceCase = (value: string) => value.charAt(0).toUpperCase() + value.slice(1).replaceAll("_", " ");
-

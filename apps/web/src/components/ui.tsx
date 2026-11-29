@@ -2,9 +2,18 @@ import { forwardRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { HTMLMotionProps } from "framer-motion";
 import clsx from "clsx";
+import { extendTailwindMerge } from "tailwind-merge";
 import { X } from "lucide-react";
 
-export const cn = (...classes: Array<string | false | null | undefined>) => clsx(classes);
+// Merge Tailwind classes so a caller's class replaces a conflicting default
+// (e.g. `bg-white/15 text-white` on a Button variant, `pl-14` on an Input).
+// With plain clsx both stayed and the stylesheet order decided, so overrides were
+// silently ignored: white text on pale buttons, icons on top of input text.
+const twMerge = extendTailwindMerge({
+  extend: { classGroups: { shadow: [{ shadow: ["calm", "premium"] }] } },
+});
+
+export const cn = (...classes: Array<string | false | null | undefined>) => twMerge(clsx(classes));
 
 export const Card = forwardRef<HTMLElement, HTMLMotionProps<"section">>(function Card(
   { className, children, ...props },

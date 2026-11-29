@@ -17,7 +17,7 @@ import {
 import toast from "react-hot-toast";
 import { Badge, Button, Card, EmptyState, ProgressBar, SectionHeader } from "@/components/ui";
 import { useAppData } from "@/context/AppDataContext";
-import { formatDate, relativeTime } from "@/lib/format";
+import { calcAge, formatDate, relativeTime } from "@/lib/format";
 
 const quickActions = [
   { icon: Pill, title: "Log Medication", detail: "Review today’s doses", to: "/medications" },
@@ -135,7 +135,7 @@ export const DashboardPage = () => {
             <div className="min-w-0">
               <p className="font-['Outfit'] text-[0.98rem] font-bold text-textPrimary sm:text-base">{patient.preferredName ?? patient.name}</p>
               <p className="text-[0.66rem] font-bold uppercase tracking-[0.16em] text-textSecondary/75 [overflow-wrap:anywhere] sm:text-[0.72rem] sm:tracking-[0.2em]">
-                {new Date().getFullYear() - new Date(patient.dateOfBirth).getFullYear()} years old • {patient.primaryDiagnosis}
+                {calcAge(patient.dateOfBirth)} years old • {patient.primaryDiagnosis}
               </p>
             </div>
           </div>
@@ -171,7 +171,7 @@ export const DashboardPage = () => {
             <div className="hero-action-row">
               <Button
                 variant="secondary"
-                className="w-full border border-white/20 bg-white/15 px-4 text-white shadow-xl backdrop-blur-md hover:bg-white/24 sm:w-auto"
+                className="w-full border border-white/30 bg-white/15 bg-none px-4 text-white shadow-xl backdrop-blur-md hover:bg-white/25 hover:bg-none sm:w-auto"
                 onClick={refreshBriefing}
                 disabled={briefingLoading}
               >
@@ -179,7 +179,7 @@ export const DashboardPage = () => {
                 {briefingLoading ? "Analyzing..." : "Refresh Insights"}
               </Button>
               <Link to="/journal">
-                <Button variant="ghost" className="w-full border border-white/15 bg-white/10 px-4 text-white hover:bg-white/16 hover:text-white sm:w-auto">
+                <Button variant="ghost" className="w-full border border-white/25 bg-white/10 bg-none px-4 text-white hover:bg-white/20 hover:bg-none hover:text-white sm:w-auto">
                   Open Care Journal
                 </Button>
               </Link>

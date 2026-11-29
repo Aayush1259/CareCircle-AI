@@ -35,7 +35,7 @@ export const ForgotPasswordPage = () => {
               <Input
                 required
                 type="email"
-                className="pl-11"
+                className="pl-11 sm:pl-11"
                 value={email}
                 placeholder="demo@carecircle.ai"
                 onChange={(event) => setEmail(event.target.value)}

@@ -308,12 +308,13 @@ svg {
     @apply grid gap-2.5 sm:grid-cols-3 sm:gap-3;
   }
 
+  /* leading-[1.12]: without it the titles inherit the body's loose line height. */
   .responsive-title-xl {
-    @apply font-['Outfit'] text-[1.55rem] font-bold tracking-tight sm:text-[2rem] xl:text-[2.55rem];
+    @apply font-['Outfit'] text-[1.55rem] font-bold leading-[1.12] tracking-tight sm:text-[2rem] xl:text-[2.55rem];
   }
 
   .responsive-title-lg {
-    @apply font-['Outfit'] text-[1.45rem] font-bold tracking-tight sm:text-[1.9rem];
+    @apply font-['Outfit'] text-[1.45rem] font-bold leading-[1.15] tracking-tight sm:text-[1.9rem];
   }
 }
 

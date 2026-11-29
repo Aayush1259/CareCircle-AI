@@ -156,7 +156,7 @@ export const LoginPage = () => {
                   <Input
                     required
                     type="email"
-                    className="pl-14"
+                    className="pl-14 sm:pl-14"
                     value={email}
                     placeholder="demo@carecircle.ai"
                     onChange={(event) => setEmail(event.target.value)}
@@ -170,7 +170,7 @@ export const LoginPage = () => {
                   <Input
                     required
                     type="password"
-                    className="pl-14"
+                    className="pl-14 sm:pl-14"
                     value={password}
                     placeholder="••••••••"
                     onChange={(event) => setPassword(event.target.value)}

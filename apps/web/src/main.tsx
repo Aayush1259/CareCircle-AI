@@ -9,11 +9,8 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    {/*
-      React Router future flags keep the app aligned with the next major
-      behavior and remove test-time deprecation noise.
-    */}
-    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    {/* React Router 7: the former v7_* future flags are now the default behavior. */}
+    <BrowserRouter>
       <AppDataProvider>
         <ErrorBoundary>
           <App />
