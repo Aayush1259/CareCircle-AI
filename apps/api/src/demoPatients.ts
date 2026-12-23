@@ -1,4 +1,4 @@
-/** Made-up patients for the tests only. The app never loads this file. */
+/** Made-up patients for the tests and for demo mode. Never saved to a real database. */
 import { buildPatientAccessRecord, buildPatientWorkspace } from "@carecircle/shared";
 import type { AppSnapshot, PatientAccessRecord, PatientRecord } from "@carecircle/shared";
 import { buildDefaultSettings } from "./services/auth";
@@ -194,7 +194,7 @@ const buildShortWorkspace = (base: AppSnapshot, seed: ShortSeed): AppSnapshot =>
 };
 
 /** Sarah looks after two patients, the doctor and nurse work with two families, and Linda's family shares nobody else. */
-export const addTestPatients = () => {
+export const addDemoPatients = () => {
   const ellie = getState();
   const sarah = ellie.users.find((user) => user.id === "user_sarah")!;
   ellie.users.push(

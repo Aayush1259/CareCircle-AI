@@ -6,7 +6,7 @@ import { createServer } from "./server";
 import { resetLimits } from "./services/limits";
 import { emailService } from "./services/email";
 import { getState, getWorkspace, listWorkspaces, resetState } from "./store";
-import { addTestPatients } from "./testPatients";
+import { addDemoPatients } from "./demoPatients";
 
 /** Reads the routes from server.ts, so a new route is covered as soon as it is added. */
 const source = readFileSync(new URL("./server.ts", import.meta.url), "utf8");
@@ -64,7 +64,7 @@ const secrets = (workspace: AppSnapshot) => [
 
 beforeEach(() => {
   resetState();
-  addTestPatients();
+  addDemoPatients();
   resetLimits();
   vi.restoreAllMocks();
 });
@@ -156,7 +156,7 @@ describe("no patient's data reaches the wrong person", () => {
     expect(withId.length).toBeGreaterThan(15);
     for (const person of ["sarah", "nurse", "doctor"] as const) {
       resetState();
-      addTestPatients();
+      addDemoPatients();
       const token = await signIn(people[person]);
       const other = getWorkspace(patients.walter)!;
       const before = JSON.stringify({ ...other, securityAuditLogs: [], users: [] });

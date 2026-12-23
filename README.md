@@ -60,8 +60,11 @@ Every demo account uses the password `Demo1234!`.
 | `james@carecircle.ai` | James, co-caregiver |
 | `maria@carecircle.ai` | Maria, family member |
 | `doctor@carecircle.ai` | Dr. Chen |
+| `nurse@carecircle.ai` | Nina, paid nurse (demo mode only) |
+| `linda@carecircle.ai` | Linda, a second family (demo mode only) |
 
-To try several patients, sign in as Sarah and add one from the patient menu at the top.
+Without a Supabase project the app runs in demo mode with three made-up patients. Sign in as the doctor to
+switch between them. Demo data is kept in memory and is never saved to a real database.
 
 If OpenAI, SMTP, or Supabase credentials are missing, the app can still run in demo-safe fallback mode.
 
