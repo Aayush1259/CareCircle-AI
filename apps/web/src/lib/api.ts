@@ -1,3 +1,5 @@
+import { askAiChoice, getAiChoice } from "./aiConsent";
+
 const resolveApiBase = () => {
   if (import.meta.env.VITE_API_URL) {
     return import.meta.env.VITE_API_URL;
@@ -26,6 +28,7 @@ const buildApiHeaders = (init?: RequestInit) => {
   const token = typeof window !== "undefined" ? window.localStorage.getItem(authStorageKey) : null;
   const activePatientId =
     typeof window !== "undefined" ? window.sessionStorage.getItem(activePatientStorageKey) : null;
+  const aiChoice = typeof window !== "undefined" ? getAiChoice() : null;
   const isFormData = init?.body instanceof FormData;
   return {
     ...(isFormData ? {} : { "Content-Type": "application/json" }),
@@ -33,11 +36,12 @@ const buildApiHeaders = (init?: RequestInit) => {
     ...(activePatientId ? { "X-CareCircle-Patient-Id": activePatientId } : {}),
     // So "today" on the server means the user's day, not the server's.
     "X-CareCircle-Timezone": Intl.DateTimeFormat().resolvedOptions().timeZone,
+    ...(aiChoice ? { "X-AI-Consent": aiChoice } : {}),
     ...(init?.headers ?? {}),
   };
 };
 
-const requestApi = async (path: string, init?: RequestInit) => {
+const requestApi = async (path: string, init?: RequestInit, asked = false): Promise<Response> => {
   let response: Response;
   try {
     response = await fetch(`${apiBase}${path}`, {
@@ -52,6 +56,10 @@ const requestApi = async (path: string, init?: RequestInit) => {
 
   if (!response.ok) {
     const payload = await response.json().catch(() => ({ message: "Something went wrong." }));
+    if (payload.code === "ai_consent" && !asked) {
+      await askAiChoice();
+      return requestApi(path, init, true);
+    }
     throw new ApiError(payload.message || "Something went wrong.", payload.code);
   }
 

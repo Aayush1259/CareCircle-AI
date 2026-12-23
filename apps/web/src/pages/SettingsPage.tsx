@@ -1,3 +1,4 @@
+import { AiPrivacyCard } from "../components/AiConsent";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
@@ -325,7 +326,12 @@ export const SettingsPage = () => {
           transition={{ duration: 0.28, ease: "easeOut" }}
           className="grid gap-5 sm:gap-6"
         >
-          {activeTab === "profile" && <ProfileEditor />}
+          {activeTab === "profile" && (
+            <>
+              <ProfileEditor />
+              <AiPrivacyCard />
+            </>
+          )}
           {activeTab === "patient" && <PatientEditor />}
           {activeTab === "team" && <AccessManager />}
 

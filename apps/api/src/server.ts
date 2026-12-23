@@ -47,6 +47,7 @@ import {
   visiblePatient,
 } from "./store";
 import { aiService } from "./services/ai";
+import { AiConsentError, emergencyReply, runWithAiConsent } from "./services/guardrails";
 import { AiUnavailableError, limits, takeSlot } from "./services/limits";
 import { PatientAccessError } from "./services/accessError";
 import { AuthError, authService, buildDefaultSettings } from "./services/auth";
@@ -557,7 +558,7 @@ const processDocumentInBackground = (documentId: string, file?: Express.Multer.F
           return;
         }
 
-        const analysis = await aiService.decodeDocument(extractedText);
+        const analysis = await aiService.decodeDocument(extractedText, getPatient());
         const processedDocument = updateDocumentRecord(documentId, {
           aiSummary: {
             summary: analysis.summary,
@@ -566,7 +567,7 @@ const processDocumentInBackground = (documentId: string, file?: Express.Multer.F
             medicalTerms: analysis.medical_terms,
             doctorQuestions: analysis.doctor_questions,
             documentType: analysis.document_type,
-            severityFlag: (analysis.severity_flag as "normal" | "review_needed" | "urgent") || "normal",
+            severityFlag: (["normal", "review_needed", "urgent"] as const).find((flag) => flag === analysis.severity_flag) ?? "review_needed",
           },
           aiActionItems: analysis.action_items,
           isProcessed: true,
@@ -910,13 +911,29 @@ export const createServer = () => {
       return;
     }
 
+    const usesAi =
+      request.method === "POST" &&
+      /briefing|interactions|analyze|suggest|follow-up|care-chat|documents|^\/api\/(medications|journal)$/.test(request.path);
+    // Fixed emergency advice is never held back by limits or settings.
+    const chatText = String(request.body?.content ?? request.body?.feeling ?? "");
+    const isEmergency = request.path.startsWith("/api/care-chat") && Boolean(emergencyReply(chatText));
+    if (usesAi && !isEmergency && !takeSlot(`ai:${identity.viewerId}:${request.ip}`, limits.aiPerUserPerHour, 60 * 60 * 1000)) {
+      response.status(429).json({ message: "You have used the AI features a lot in the last hour. Please try again later." });
+      return;
+    }
+    // The browser sends the user's choice. Without one, ask before anything goes to the AI service.
+    const aiChoice = request.get("x-ai-consent");
+    const savesWithoutAi = /^\/api\/(medications|journal)$/.test(request.path);
+    if (usesAi && featureFlags.openAiEnabled && !savesWithoutAi && !isEmergency && aiChoice !== "yes" && aiChoice !== "no") {
+      response.status(403).json({ code: "ai_consent", message: "Please choose whether CareCircle may use its AI service." });
+      return;
+    }
     // An account without saved choices gets the normal ones, so the settings pages always open.
     if (!snapshot.settings.some((item) => item.userId === identity.viewerId)) {
       snapshot.settings.push(buildDefaultSettings({ id: identity.viewerId }));
     }
-    runWithRequestScope(
-      { snapshot, viewerId: identity.viewerId, patientId: snapshot.patients[0].id, timeZone: readTimeZone(request) },
-      next,
+    runWithAiConsent(aiChoice === "yes", () =>
+      runWithRequestScope({ snapshot, viewerId: identity.viewerId, patientId: snapshot.patients[0].id, timeZone: readTimeZone(request) }, next),
     );
   }));
 
@@ -1171,7 +1188,9 @@ export const createServer = () => {
         resourceId: medication.id,
         detail: `Added medication ${medication.name}`,
       });
-      const interactions = await aiService.interactionCheck(state.medications.filter((item) => item.isActive));
+      const interactions = await aiService
+        .interactionCheck(state.medications.filter((item) => item.isActive))
+        .catch(() => null);
       response.status(201).json({ medication, interactions });
     }),
   );
@@ -1304,7 +1323,7 @@ export const createServer = () => {
       userId: getViewer().id,
       date,
       time: trimmedText(body.time) || new Date().toTimeString().slice(0, 5),
-      entryTitle: trimmedText(body.entryTitle) || (await aiService.titleForJournal(entryBody)),
+      entryTitle: trimmedText(body.entryTitle) || (await aiService.titleForJournal(entryBody, getPatient()).catch(() => "Care note")),
       entryBody,
       mood: body.mood ?? 3,
       painLevel: body.painLevel ?? 0,
@@ -1663,7 +1682,7 @@ export const createServer = () => {
     appointment.followUpSummary = notes;
     appointment.status = "completed";
     await persistenceService.persistAppointment(appointment);
-    response.json(await aiService.extractAppointmentFollowUp(notes));
+    response.json(await aiService.extractAppointmentFollowUp(notes, getPatient()));
   }));
 
   app.delete("/api/appointments/:id", asyncHandler(async (request, response) => {
@@ -2271,7 +2290,7 @@ export const createServer = () => {
   app.post("/api/care-chat/emotional-checkin", asyncHandler(async (request, response) => {
     if (!requireCapability(response, "view_dashboard", "You do not have access to CareCircle AI chat.")) return;
     const feeling = String(request.body?.feeling ?? "");
-    const reply = await aiService.emotionalCheckInReply(feeling);
+    const reply = await aiService.emotionalCheckInReply(feeling, getPatient());
     response.json({ reply });
   }));
 
@@ -2683,6 +2702,17 @@ export const createServer = () => {
       response.status(error.status).json({ code: error.code, message: error.message });
       return;
     }
+
+    if (error instanceof AiConsentError) {
+      response.status(403).json({ code: "ai_off", message: error.message });
+      return;
+    }
+
+    if (error instanceof AiUnavailableError) {
+      response.status(503).json({ message: error.message });
+      return;
+    }
+
     console.error(error);
 
     const isJsonSyntaxError =

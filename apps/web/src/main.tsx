@@ -5,6 +5,7 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import "./index.css";
 import { AppDataProvider } from "./context/AppDataContext";
+import { AiConsentDialog } from "./components/AiConsent";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
@@ -14,6 +15,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
       <AppDataProvider>
         <ErrorBoundary>
           <App />
+          <AiConsentDialog />
         </ErrorBoundary>
         <Toaster
           position="top-right"
