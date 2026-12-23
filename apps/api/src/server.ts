@@ -45,7 +45,7 @@ import {
   updateFamilyMessage,
 } from "./store";
 import { aiService } from "./services/ai";
-import { authService } from "./services/auth";
+import { AuthError, authService, buildDefaultSettings } from "./services/auth";
 import { documentService } from "./services/documents";
 import { emailService } from "./services/email";
 import { exportService } from "./services/export";
@@ -2526,6 +2526,10 @@ export const createServer = () => {
   });
 
   app.use((error: Error, _request: express.Request, response: express.Response, _next: express.NextFunction) => {
+    if (error instanceof AuthError) {
+      response.status(error.status).json({ message: error.message });
+      return;
+    }
     console.error(error);
 
     const isJsonSyntaxError =

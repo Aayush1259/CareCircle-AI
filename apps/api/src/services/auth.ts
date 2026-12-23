@@ -18,6 +18,14 @@ import { persistenceService } from "./persistence";
 import { supabaseAdmin, supabasePublic } from "./supabase";
 
 const sessionDurationMs = 1000 * 60 * 60 * 24 * 7;
+/** A problem the person can fix, such as a wrong password. Its message is safe to show. */
+export class AuthError extends Error {
+  constructor(public readonly status: 400 | 401, message: string) {
+    super(message);
+    this.name = "AuthError";
+  }
+}
+
 const defaultPassword = "Demo1234!";
 const passwordResetLifetimeMs = 1000 * 60 * 60;
 
@@ -163,7 +171,7 @@ const buildSupabaseAccessSession = async (
   }
 };
 
-const buildDefaultSettings = (viewer: UserRecord): AppSettingsRecord => ({
+export const buildDefaultSettings = (viewer: Pick<UserRecord, "id">): AppSettingsRecord => ({
   userId: viewer.id,
   display: {
     fontSize: "normal",
@@ -477,11 +485,11 @@ export const authService = {
         return await buildSession(localViewer, "demo");
       }
 
-      throw new Error(error?.message || "The email or password looks incorrect. Please try again.");
+      throw new AuthError(401, "The email or password looks incorrect. Please try again.");
     }
 
     if (!localViewer || expectedLocalPassword !== password) {
-      throw new Error("The email or password looks incorrect. Please try again.");
+      throw new AuthError(401, "The email or password looks incorrect. Please try again.");
     }
 
     localViewer.lastLogin = new Date().toISOString();
@@ -497,11 +505,11 @@ export const authService = {
     const licenseNumber = input.licenseNumber?.trim() || undefined;
 
     if (!name || !email || !password) {
-      throw new Error("Please enter your name, email, and password.");
+      throw new AuthError(400, "Please enter your name, email, and password.");
     }
 
     if (hasAccount(email)) {
-      throw new Error("An account with this email already exists.");
+      throw new AuthError(400, "An account with this email already exists.");
     }
 
     let authUserId = `auth_local_${crypto.randomUUID()}`;
@@ -521,9 +529,9 @@ export const authService = {
 
       if (error) {
         if (/already/i.test(error.message)) {
-          throw new Error("An account with this email already exists.");
+          throw new AuthError(400, "An account with this email already exists.");
         }
-        throw new Error(error.message);
+        throw new AuthError(400, error.message);
       }
 
       if (data.user) {
@@ -548,22 +556,22 @@ export const authService = {
 
   async exchangeOAuthAccessToken(input: OAuthExchangeInput) {
     if (!featureFlags.supabaseEnabled || !supabaseAdmin) {
-      throw new Error("Google sign-in is not available until Supabase is configured.");
+      throw new AuthError(400, "Google sign-in is not available until Supabase is configured.");
     }
 
     const accessToken = input.accessToken.trim();
     if (!accessToken) {
-      throw new Error("Google sign-in did not return an access token.");
+      throw new AuthError(400, "Google sign-in did not return an access token.");
     }
 
     const { data, error } = await supabaseAdmin.auth.getUser(accessToken);
     if (error || !data.user) {
-      throw new Error("CareCircle could not verify that Google sign-in. Please try again.");
+      throw new AuthError(400, "CareCircle could not verify that Google sign-in. Please try again.");
     }
 
     const normalizedEmail = normalizeEmail(data.user.email ?? "");
     if (!normalizedEmail) {
-      throw new Error("Google did not return a usable email address.");
+      throw new AuthError(400, "Google did not return a usable email address.");
     }
 
     const metadata = (data.user.user_metadata ?? {}) as {
@@ -579,7 +587,7 @@ export const authService = {
     );
 
     if (!inMemoryViewer && !persistedViewer && !input.role) {
-      throw new Error("This Google account is new to CareCircle. Start from Create account so we can choose the right role.");
+      throw new AuthError(400, "This Google account is new to CareCircle. Start from Create account so we can choose the right role.");
     }
 
     const viewer =
@@ -609,11 +617,11 @@ export const authService = {
   async requestPasswordReset({ email }: PasswordResetRequest) {
     const normalizedEmail = normalizeEmail(email);
     if (!normalizedEmail) {
-      throw new Error("Please enter the email address for your account.");
+      throw new AuthError(400, "Please enter the email address for your account.");
     }
 
     if (!hasAccount(normalizedEmail)) {
-      throw new Error("We could not find an account with that email address.");
+      throw new AuthError(400, "We could not find an account with that email address.");
     }
 
     const token = nextId("reset");
@@ -645,16 +653,16 @@ export const authService = {
   async confirmPasswordReset(token: string, password: string) {
     const record = passwordResetTokens.get(token);
     if (!record) {
-      throw new Error("That reset link is no longer valid.");
+      throw new AuthError(400, "That reset link is no longer valid.");
     }
 
     if (record.expiresAt < Date.now()) {
       passwordResetTokens.delete(token);
-      throw new Error("That reset link has expired. Please request a new one.");
+      throw new AuthError(400, "That reset link has expired. Please request a new one.");
     }
 
     if (!password.trim()) {
-      throw new Error("Please enter a new password.");
+      throw new AuthError(400, "Please enter a new password.");
     }
 
     const normalizedEmail = normalizeEmail(record.email);
