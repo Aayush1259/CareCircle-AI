@@ -1,6 +1,8 @@
 # CareCircle AI
 
-CareCircle AI is a caregiver-focused full-stack web app for tracking medications, symptoms, documents, appointments, family coordination, and emergency information in one calm, mobile-friendly workspace.
+A web app for families who share someone's care. It turns a medical PDF into a summary, tasks and dates, and shows each person only what their role allows.
+
+**Student project with made-up patients. It is not ready for real medical data:** sign-up does not yet check that a person owns their email address, and emergency links do not expire.
 
 The project is set up as a TypeScript monorepo with:
 
@@ -39,7 +41,7 @@ The project is set up as a TypeScript monorepo with:
 npm install
 ```
 
-2. Copy `.env.example` to `.env`.
+2. Copy `.env.example` to `.env`, and `apps/web/.env.example` to `apps/web/.env.local`.
 3. Set a real `JWT_SECRET` before starting the API.
 4. Add the Supabase and frontend/backend environment variables you have available.
 5. Start the app:
