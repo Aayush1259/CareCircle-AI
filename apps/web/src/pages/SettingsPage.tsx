@@ -1,26 +1,33 @@
 import { AiPrivacyCard } from "../components/AiConsent";
 import { useEffect, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { Download, ExternalLink, PlayCircle, Send, Trash2, ShieldAlert } from "lucide-react";
+import { Download, Send, Trash2, ShieldAlert } from "lucide-react";
 import toast from "react-hot-toast";
 import type { DisplayPreferences, FeedbackSubject, NotificationPreferences } from "@carecircle/shared";
 import { Button, Card, Field, Input, Modal, SectionHeader, Select, Textarea, Toggle, cn } from "@/components/ui";
 import { useAppData } from "@/context/AppDataContext";
 import { apiFileRequest } from "@/lib/api";
 import { formatDate, localDay } from "@/lib/format";
+import { resolveViewerRole, roleAllowedPaths } from "@/lib/roles";
 import { trimmedText } from "@/lib/validation";
 
 import { ProfileEditor } from "@/components/settings/ProfileEditor";
 import { PatientEditor } from "@/components/settings/PatientEditor";
 import { AccessManager } from "@/components/settings/AccessManager";
 
-const videoGuides = [
-  { title: "Dashboard basics", description: "See what matters today in one glance.", url: "https://www.youtube.com/embed/dQw4w9WgXcQ" },
-  { title: "Medication tracking", description: "Log, refill, and check medications simply.", url: "https://www.youtube.com/embed/dQw4w9WgXcQ" },
-  { title: "Care journal", description: "Capture symptoms and changes in plain language.", url: "https://www.youtube.com/embed/dQw4w9WgXcQ" },
-  { title: "Documents", description: "Upload paperwork and get plain-English summaries.", url: "https://www.youtube.com/embed/dQw4w9WgXcQ" },
-  { title: "Emergency tools", description: "Find the most important information in one tap.", url: "https://www.youtube.com/embed/dQw4w9WgXcQ" },
+const pageGuides = [
+  { path: "/dashboard", title: "Dashboard", description: "What matters today." },
+  { path: "/family-home", title: "Home", description: "How your family member is doing today." },
+  { path: "/doctor-home", title: "Clinical home", description: "Your patients, recent changes and notes." },
+  { path: "/medications", title: "Medications", description: "The medicine list and what was taken." },
+  { path: "/journal", title: "Care Journal", description: "Notes about symptoms, mood and sleep." },
+  { path: "/documents", title: "Documents", description: "Uploaded paperwork and summaries." },
+  { path: "/appointments", title: "Appointments", description: "Visits and questions for the doctor." },
+  { path: "/vitals", title: "Health Vitals", description: "Blood pressure and other readings." },
+  { path: "/family", title: "Family Hub", description: "Messages and who is on the care team." },
+  { path: "/tasks", title: "Tasks", description: "Who is doing what." },
+  { path: "/emergency", title: "Emergency", description: "The most important information in one place." },
 ];
 
 const faqs = [
@@ -72,7 +79,6 @@ const mobileTabLabels: Record<string, string> = {
 export const SettingsPage = () => {
   const { bootstrap, request, refresh, logout, requestPasswordReset } = useAppData();
   const [params, setParams] = useSearchParams();
-  const [videoOpen, setVideoOpen] = useState<string | null>(null);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteText, setDeleteText] = useState("");
@@ -161,6 +167,7 @@ export const SettingsPage = () => {
 
   if (!bootstrap || !currentSettings) return null;
 
+  const allowedPaths = roleAllowedPaths(resolveViewerRole(bootstrap.viewer.role, bootstrap.viewerAccess?.accessRole), bootstrap.capabilities);
   const notificationDirty = JSON.stringify(notificationDraft) !== JSON.stringify(bootstrap.viewer.notificationPreferences);
   const displayDirty = JSON.stringify(displayDraft) !== JSON.stringify(currentSettings.display);
 
@@ -650,64 +657,20 @@ export const SettingsPage = () => {
             </Card>
 
             <Card className="mesh-card">
-              <SectionHeader title="Guides And Resources" description="Short walkthroughs for the moments you need extra confidence." />
-              <div className="space-y-5">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {videoGuides.map((guide) => (
-                    <div key={guide.title} className="os-shell-soft px-3.5 py-3.5 sm:px-4 sm:py-4">
-                      <button
-                        type="button"
-                        className="flex h-28 w-full items-center justify-center rounded-[1.35rem] bg-gradient-to-br from-brand to-brandDark text-white shadow-[0_22px_36px_-24px_rgba(79,70,229,0.72)] transition hover:opacity-95 sm:h-32 sm:rounded-[1.6rem]"
-                        onClick={() => setVideoOpen(guide.url)}
-                      >
-                        <PlayCircle className="h-10 w-10 opacity-90 transition-opacity hover:opacity-100" />
-                      </button>
-                      <p className="mt-4 line-clamp-1 font-['Outfit'] text-base font-bold text-textPrimary sm:text-lg">{guide.title}</p>
-                      <p className="mt-1 line-clamp-2 text-[0.85rem] text-textSecondary sm:text-sm">{guide.description}</p>
-                      <Button variant="secondary" className="mt-4 w-full" onClick={() => setVideoOpen(guide.url)}>
-                        Watch guide
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="section-well p-4 sm:p-5">
-                  <p className="text-[0.95rem] font-semibold text-textPrimary sm:text-base">Quick help links</p>
-                  <div className="mt-4 grid gap-3">
-                    {currentSettings.helpLinks.map((link) => (
-                      <a
-                        key={link.url}
-                        href={link.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="os-shell-soft flex items-center justify-between px-3.5 py-3.5 text-[0.85rem] font-semibold text-textPrimary transition-transform hover:-translate-y-0.5 sm:px-4 sm:py-4 sm:text-sm"
-                      >
-                        <span>{link.title}</span>
-                        <ExternalLink className="h-4 w-4 text-textSecondary" />
-                      </a>
-                    ))}
-                  </div>
-                </div>
-              </div>
+              <SectionHeader title="Where to find things" description="The pages you can open for this patient." />
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {pageGuides.filter((page) => allowedPaths.includes(page.path)).map((page) => (
+                  <li key={page.path}>
+                    <Link to={page.path} className="os-shell-soft block h-full px-4 py-4 transition-transform hover:-translate-y-0.5">
+                      <span className="font-['Outfit'] text-base font-bold text-textPrimary">{page.title}</span>
+                      <span className="mt-1 block text-sm text-textSecondary">{page.description}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </Card>
           </div>
         )}
-
-      <Modal open={Boolean(videoOpen)} title="Guide preview" onClose={() => setVideoOpen(null)}>
-        {videoOpen ? (
-          <div className="space-y-4">
-            <div className="overflow-hidden rounded-[1.7rem] border border-white/70 bg-white/70 shadow-[0_20px_36px_-28px_rgba(15,23,42,0.24)]">
-              <div className="aspect-video">
-                <iframe title="CareCircle guide placeholder" src={videoOpen} className="h-full w-full" allowFullScreen />
-              </div>
-            </div>
-            <a href={videoOpen} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-[0.95rem] font-semibold text-brandDark hover:underline sm:text-base">
-              Open in a new tab
-              <ExternalLink className="h-4 w-4" />
-            </a>
-          </div>
-        ) : null}
-      </Modal>
 
       <Modal open={feedbackOpen} title="Send feedback" onClose={() => setFeedbackOpen(false)}>
         <div className="grid gap-4">
