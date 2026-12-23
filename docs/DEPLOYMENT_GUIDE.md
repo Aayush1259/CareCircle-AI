@@ -87,6 +87,9 @@ In your Supabase project:
    - [0002_identity_access.sql](../supabase/migrations/0002_identity_access.sql)
    - [0003_clinical_audit.sql](../supabase/migrations/0003_clinical_audit.sql)
    - [0004_rls_identity_access.sql](../supabase/migrations/0004_rls_identity_access.sql)
+   - [0005_document_processing_state.sql](../supabase/migrations/0005_document_processing_state.sql)
+   - [0005_family_message_pins.sql](../supabase/migrations/0005_family_message_pins.sql)
+   - [0006_multi_patient_access.sql](../supabase/migrations/0006_multi_patient_access.sql), required before several patients are used
    - [storage.sql](../supabase/storage.sql)
    - [seed.sql](../supabase/seed.sql) if you want demo data
 
