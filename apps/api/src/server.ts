@@ -45,6 +45,7 @@ import {
   updateFamilyMessage,
 } from "./store";
 import { aiService } from "./services/ai";
+import { AiUnavailableError, limits, takeSlot } from "./services/limits";
 import { AuthError, authService, buildDefaultSettings } from "./services/auth";
 import { documentService } from "./services/documents";
 import { emailService } from "./services/email";
@@ -619,6 +620,8 @@ export const createServer = () => {
     optionsSuccessStatus: 204,
   };
 
+  // One proxy (Render) sits in front. Trusting more would let visitors fake their address and dodge the limits.
+  app.set("trust proxy", 1);
   app.use(cors(corsOptions));
   app.options("*", cors(corsOptions));
   app.use(express.json({ limit: "10mb" }));
@@ -641,6 +644,19 @@ export const createServer = () => {
       features: featureFlags,
     });
   }));
+
+  const authWindowMs = 15 * 60 * 1000;
+  app.use("/api/auth", (request, response, next) => {
+    if (request.method !== "POST" || request.path === "/logout") {
+      next();
+      return;
+    }
+    if (!takeSlot(`auth:${request.ip}`, limits.authPerQuarterHour, authWindowMs)) {
+      response.status(429).json({ message: "Too many attempts. Please wait 15 minutes and try again." });
+      return;
+    }
+    next();
+  });
 
   app.post(
     "/api/auth/signup",
