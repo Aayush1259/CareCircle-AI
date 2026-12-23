@@ -869,6 +869,11 @@ export const createServer = () => {
         return;
       }
 
+      if (!["image/jpeg", "image/png", "image/webp"].includes(request.file.mimetype)) {
+        sendValidationError(response, "Please choose a JPEG, PNG, or WebP image.");
+        return;
+      }
+
       const fileUrl = await createPublicUploadUrl(request.file);
       response.status(201).json({ fileUrl });
     }),
