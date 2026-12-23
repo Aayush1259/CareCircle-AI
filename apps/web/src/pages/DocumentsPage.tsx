@@ -287,6 +287,14 @@ export const DocumentsPage = () => {
                   ? "border-brand bg-brandSoft/60 scale-[1.01]"
                   : "border-brand/20 bg-slate-50/50 hover:bg-brandSoft/20 hover:border-brand/40"
               }`}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  openFilePicker();
+                }
+              }}
               onClick={openFilePicker}
               onDragEnter={(event) => handleDragState(event, true)}
               onDragLeave={(event) => handleDragState(event, false)}
@@ -376,12 +384,16 @@ export const DocumentsPage = () => {
             <button
               className={`p-2.5 rounded-xl transition-all ${viewMode === 'grid' ? 'bg-white text-brand shadow-sm scale-110' : 'text-textSecondary hover:text-textPrimary'}`}
               onClick={() => setViewMode('grid')}
+              aria-label="Show as grid"
+              aria-pressed={viewMode === 'grid'}
             >
               <Grid className="h-5 w-5" />
             </button>
             <button
               className={`p-2.5 rounded-xl transition-all ${viewMode === 'list' ? 'bg-white text-brand shadow-sm scale-110' : 'text-textSecondary hover:text-textPrimary'}`}
               onClick={() => setViewMode('list')}
+              aria-label="Show as list"
+              aria-pressed={viewMode === 'list'}
             >
               <ListIcon className="h-5 w-5" />
             </button>
@@ -400,7 +412,7 @@ export const DocumentsPage = () => {
           </div>
           <div className="relative group">
             <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-textSecondary group-focus-within:text-brand transition-colors" />
-            <Select value={dateRange} className="pl-11 sm:pl-11 h-12 rounded-xl" onChange={(event) => setDateRange(event.target.value)}>
+            <Select aria-label="Filter by date" value={dateRange} className="pl-11 sm:pl-11 h-12 rounded-xl" onChange={(event) => setDateRange(event.target.value)}>
               <option value="all">All time</option>
               <option value="30">Last 30 days</option>
               <option value="90">Last 3 months</option>
@@ -409,7 +421,7 @@ export const DocumentsPage = () => {
           </div>
           <div className="relative group">
             <Filter className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-textSecondary group-focus-within:text-brand transition-colors" />
-            <Select value={categoryFilter} className="pl-11 sm:pl-11 h-12 rounded-xl" onChange={(event) => setCategoryFilter(event.target.value as any)}>
+            <Select aria-label="Filter by category" value={categoryFilter} className="pl-11 sm:pl-11 h-12 rounded-xl" onChange={(event) => setCategoryFilter(event.target.value as any)}>
               {categoryOptions.map((item) => (
                 <option key={item.value} value={item.value}>{item.label}</option>
               ))}

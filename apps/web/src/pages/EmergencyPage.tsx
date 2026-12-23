@@ -299,7 +299,7 @@ export const EmergencyPage = () => {
 
       <Card className="mesh-card">
         <div className="flex flex-col items-center justify-center gap-4 text-center">
-          <QRCodeSVG value={publicEmergencyUrl} size={180} />
+          <QRCodeSVG title="QR code for the emergency page" value={publicEmergencyUrl} size={180} />
           <div>
             <p className="text-lg font-bold text-textPrimary">Scan for emergency info - no login required</p>
             <p className="mt-1 text-sm text-textSecondary">Print and keep this QR code on the fridge, in a wallet, or by the patient's chair.</p>
@@ -442,7 +442,7 @@ export const EmergencyPage = () => {
 
       <Modal open={qrOpen} title="Emergency QR link" onClose={() => setQrOpen(false)}>
         <div className="flex flex-col items-center gap-4 text-center">
-          <QRCodeSVG value={shareUrl} size={200} />
+          <QRCodeSVG title="QR code for the shared emergency page" value={shareUrl} size={200} />
           <p className="break-all text-sm text-textSecondary">{shareUrl}</p>
           <p className="text-sm text-textSecondary">Print this QR code and keep it on the fridge or in your wallet.</p>
           <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap">

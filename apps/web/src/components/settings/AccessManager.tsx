@@ -270,7 +270,7 @@ export const AccessManager = () => {
                               >
                                 <p className="text-[0.82rem] leading-5 text-textPrimary sm:text-sm">{item.label}</p>
                                 <Toggle
-                                  checked={Boolean(record.permissions[item.key])}
+                                  checked={Boolean(record.permissions[item.key])} aria-label={`${record.name}: ${item.label}`}
                                   onChange={(value) => void togglePermission(record, item.key, value)}
                                   disabled={savingRecord === record.id}
                                 />

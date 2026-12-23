@@ -288,6 +288,7 @@ export const Modal = ({
               type="button"
               className="shrink-0 rounded-full p-2.5 text-textSecondary transition-colors hover:bg-white/80"
               onClick={onClose}
+              aria-label="Close"
             >
               <X className="h-6 w-6" />
             </button>

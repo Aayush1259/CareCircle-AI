@@ -235,6 +235,8 @@ export const TasksPage = () => {
                                   ref={dragProvided.innerRef}
                                   {...dragProvided.draggableProps}
                                   {...dragProvided.dragHandleProps}
+                                  role="group"
+                                  aria-label={task.title}
                                   className={`group flex flex-col rounded-2xl border bg-white p-6 shadow-sm transition-all duration-300 hover:shadow-md ${
                                     dragSnapshot.isDragging ? "border-brand shadow-2xl scale-105 z-50 ring-4 ring-brand/10" : "border-borderColor hover:border-brand/40"
                                   }`}

@@ -270,6 +270,7 @@ export const VitalsPage = () => {
 
             <div className="relative mt-2 h-[240px] sm:mt-3 sm:h-[290px] lg:h-[320px]">
               <LineChart
+                aria-label={`${tab} readings over time`}
                 data={chartConfig}
                 options={{
                   responsive: true,

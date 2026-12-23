@@ -359,6 +359,7 @@ export const AppShell = () => {
                   className="flex min-h-[46px] items-center gap-2 rounded-[1.15rem] border border-slate-100 bg-white px-3 py-1.5 shadow-sm transition hover:bg-slate-50 sm:min-h-[48px] sm:gap-2.5 sm:rounded-2xl sm:px-3.5 sm:py-2"
                   onClick={() => setProfileOpen((current) => !current)}
                   aria-label="Open profile menu"
+                  aria-expanded={profileOpen}
                 >
                   <div className="flex h-8 w-8 items-center justify-center rounded-[0.95rem] bg-brandSoft text-brandDark font-['Outfit'] font-bold shadow-inner sm:h-9 sm:w-9 sm:rounded-xl">
                     {bootstrap.viewer.name[0]}
@@ -437,6 +438,7 @@ export const AppShell = () => {
 
       {onChatPage ? null : <motion.button
         type="button"
+        aria-label="Open care chat"
         initial={{ scale: 0, rotate: -45 }}
         animate={{ scale: 1, rotate: 0 }}
         whileHover={{ scale: 1.1, rotate: -5 }}
@@ -498,7 +500,7 @@ export const AppShell = () => {
                 </div>
                 <div className="flex shrink-0 items-center gap-2 sm:gap-3">
                   <Button variant="ghost" className="hidden h-10 rounded-xl px-4 text-xs sm:inline-flex sm:px-6" onClick={() => { setChatOpen(false); navigate("/care-chat"); }}>Open full page</Button>
-                  <button onClick={() => setChatOpen(false)} className="flex h-10 w-10 items-center justify-center rounded-xl transition-colors hover:bg-white">
+                  <button type="button" aria-label="Close chat" onClick={() => setChatOpen(false)} className="flex h-10 w-10 items-center justify-center rounded-xl transition-colors hover:bg-white">
                     <X className="h-5 w-5" />
                   </button>
                 </div>

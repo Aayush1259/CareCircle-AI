@@ -380,6 +380,7 @@ export const MedicationsPage = () => {
             <div className="mt-4 grid gap-4 sm:mt-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-5">
               <div className="relative flex h-20 w-20 items-center justify-center self-start sm:h-24 sm:w-24 lg:h-28 lg:w-28">
                 <DoughnutChart
+                  aria-label={`Doses today: ${todayAdherence.taken} of ${todayAdherence.total} taken`}
                   data={{
                     labels: todayAdherence.total ? ["Taken", "Missed", "Remaining"] : ["No doses scheduled"],
                     datasets: [

@@ -261,7 +261,7 @@ export const AppointmentsPage = () => {
           <div className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-2 sm:gap-4">
             <Button
               variant="ghost"
-              className="h-11 w-11 rounded-full border border-white/70 bg-white/75 p-0 shadow-[0_16px_28px_-24px_rgba(15,23,42,0.35)] hover:bg-white sm:h-12 sm:w-12"
+              aria-label="Previous" className="h-11 w-11 rounded-full border border-white/70 bg-white/75 p-0 shadow-[0_16px_28px_-24px_rgba(15,23,42,0.35)] hover:bg-white sm:h-12 sm:w-12"
               onClick={() => setCalendarMonth((current) => new Date(current.getFullYear(), current.getMonth() - 1, 1))}
             >
               <ChevronLeft className="h-5 w-5" />
@@ -271,7 +271,7 @@ export const AppointmentsPage = () => {
             </p>
             <Button
               variant="ghost"
-              className="h-11 w-11 rounded-full border border-white/70 bg-white/75 p-0 shadow-[0_16px_28px_-24px_rgba(15,23,42,0.35)] hover:bg-white sm:h-12 sm:w-12"
+              aria-label="Next" className="h-11 w-11 rounded-full border border-white/70 bg-white/75 p-0 shadow-[0_16px_28px_-24px_rgba(15,23,42,0.35)] hover:bg-white sm:h-12 sm:w-12"
               onClick={() => setCalendarMonth((current) => new Date(current.getFullYear(), current.getMonth() + 1, 1))}
             >
               <ChevronRight className="h-5 w-5" />

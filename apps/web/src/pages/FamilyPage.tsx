@@ -398,7 +398,7 @@ export const FamilyPage = () => {
                     </div>
                   </div>
                   {canManageFamily && (
-                    <button type="button" className="opacity-0 group-hover:opacity-100 transition-opacity p-2 hover:bg-red-50 rounded-xl text-red-600" onClick={() => void removeMember(member.id)}>
+                    <button type="button" aria-label={`Remove ${member.name}`} className="p-2 hover:bg-red-50 rounded-xl text-red-600" onClick={() => void removeMember(member.id)}>
                       <Trash2 className="h-5 w-5" />
                     </button>
                   )}
@@ -602,6 +602,8 @@ export const FamilyPage = () => {
                   }}
                 />
                 <button
+                  type="button"
+                  aria-label="Send message"
                   className="absolute right-4 bottom-4 h-11 w-11 rounded-xl bg-brand text-white flex items-center justify-center shadow-brand/20 shadow-lg hover:bg-brandDark transition-colors"
                   onClick={() => void sendFamilyMessage()}
                 >

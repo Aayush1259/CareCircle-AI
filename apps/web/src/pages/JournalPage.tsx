@@ -202,6 +202,7 @@ export const JournalPage = () => {
               />
             </div>
             <Select
+              aria-label="Filter by severity"
               value={severityFilter}
               className="h-12 rounded-2xl"
               onChange={(event) => setSeverityFilter(event.target.value)}
