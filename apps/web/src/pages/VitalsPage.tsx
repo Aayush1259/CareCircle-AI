@@ -183,7 +183,7 @@ export const VitalsPage = () => {
             </div>
             <div className="min-w-0">
               <p className="font-['Outfit'] text-[1rem] font-bold text-amber-900 sm:text-[1.08rem]">Selective Insight Mode</p>
-              <p className="mt-1 max-w-2xl text-[0.86rem] leading-relaxed text-amber-900/70 sm:text-[0.92rem]">
+              <p className="mt-1 max-w-2xl text-[0.86rem] leading-relaxed text-amber-900 sm:text-[0.92rem]">
                 Exact readings are currently hidden based on the care permissions. You can still monitor consistent logging frequency to ensure the team is maintaining the routine.
               </p>
             </div>
@@ -210,19 +210,19 @@ export const VitalsPage = () => {
                   <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[1rem] transition-colors sm:h-12 sm:w-12 ${
                     item.tone === 'brand' ? 'bg-brandSoft text-brand' :
                     item.tone === 'warning' ? 'bg-amber-50 text-amber-600' :
-                    item.tone === 'success' ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-50 text-slate-600'
+                    item.tone === 'success' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-50 text-slate-600'
                   }`}>
                     <item.icon className="h-5 w-5 transition-transform group-hover:scale-110 sm:h-5.5 sm:w-5.5" />
                   </div>
                   <Badge tone={item.tone} className="rounded-full px-2.5 py-1 text-[0.54rem] tracking-[0.16em] sm:text-[0.58rem]">{item.status}</Badge>
                 </div>
                 <div className="mt-3">
-                  <p className="text-[0.7rem] font-bold uppercase tracking-[0.18em] text-textSecondary/78 sm:text-[0.74rem]">{item.label}</p>
+                  <p className="text-[0.7rem] font-bold uppercase tracking-[0.18em] text-textSecondary sm:text-[0.74rem]">{item.label}</p>
                   <div className="mt-1.5 flex items-end gap-1.5">
                     <p className="font-['Outfit'] text-[1.8rem] font-bold leading-none text-textPrimary sm:text-[2rem]">{item.value}</p>
-                    <span className="pb-1 text-[0.8rem] font-semibold text-textSecondary/58 sm:text-[0.86rem]">{item.unit}</span>
+                    <span className="pb-1 text-[0.8rem] font-semibold text-textSecondary sm:text-[0.86rem]">{item.unit}</span>
                   </div>
-                  <p className="mt-2 text-[0.64rem] font-bold uppercase tracking-[0.1em] text-textSecondary/65 sm:text-[0.68rem]">
+                  <p className="mt-2 text-[0.64rem] font-bold uppercase tracking-[0.1em] text-textSecondary sm:text-[0.68rem]">
                     Last recorded {latest ? formatDate(latest.date) : "N/A"}
                   </p>
                 </div>

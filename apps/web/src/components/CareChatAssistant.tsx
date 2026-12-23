@@ -565,7 +565,7 @@ export const CareChatAssistant = ({ compact = false }: { compact?: boolean }) =>
 
         {/* Emotional check-in card */}
         <div className="rounded-[28px] bg-brandSoft/50 p-5">
-          <p className="text-xs font-semibold uppercase tracking-widest text-brandDark/70">
+          <p className="text-xs font-semibold uppercase tracking-widest text-brandDark">
             Quick check-in
           </p>
           <h3 className="mt-2 text-xl font-bold text-textPrimary">Need a calmer moment?</h3>

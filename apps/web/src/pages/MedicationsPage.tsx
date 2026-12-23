@@ -425,9 +425,9 @@ export const MedicationsPage = () => {
                 { label: "Active Plan", value: String(activeMedications.length), helper: "Medications" },
               ].map((item) => (
                 <div key={item.label} className="rounded-[1.05rem] border border-white/10 bg-white/10 px-3 py-3 backdrop-blur-md sm:rounded-[1.25rem] sm:px-4 sm:py-4">
-                  <p className="text-[0.58rem] font-semibold uppercase tracking-[0.14em] text-white/60 sm:text-[0.68rem] sm:tracking-[0.18em]">{item.label}</p>
+                  <p className="text-[0.58rem] font-semibold uppercase tracking-[0.14em] text-white/90 sm:text-[0.68rem] sm:tracking-[0.18em]">{item.label}</p>
                   <p className="mt-1.5 text-lg font-bold font-['Outfit'] sm:mt-2 sm:text-xl">{item.value}</p>
-                  <p className="mt-0.5 text-[0.68rem] text-white/45 sm:mt-1 sm:text-[0.72rem]">{item.helper}</p>
+                  <p className="mt-0.5 text-[0.68rem] text-white/90 sm:mt-1 sm:text-[0.72rem]">{item.helper}</p>
                 </div>
               ))}
             </div>

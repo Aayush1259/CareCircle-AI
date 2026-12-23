@@ -118,7 +118,7 @@ export const DashboardPage = () => {
     <div className="space-y-5 sm:space-y-6 lg:space-y-8">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
-          <p className="font-['Outfit'] text-[0.72rem] font-bold uppercase tracking-[0.28em] text-brand/70">CareCircle Dashboard</p>
+          <p className="font-['Outfit'] text-[0.72rem] font-bold uppercase tracking-[0.28em] text-brandDark">CareCircle Dashboard</p>
           <h1 className="mt-3 font-['Outfit'] text-[1.55rem] font-extrabold tracking-tight text-textPrimary sm:text-[2.35rem]">
             {greeting}, {viewer.name.split(" ")[0]}.
           </h1>
@@ -134,7 +134,7 @@ export const DashboardPage = () => {
             </div>
             <div className="min-w-0">
               <p className="font-['Outfit'] text-[0.98rem] font-bold text-textPrimary sm:text-base">{patient.preferredName ?? patient.name}</p>
-              <p className="text-[0.66rem] font-bold uppercase tracking-[0.16em] text-textSecondary/75 [overflow-wrap:anywhere] sm:text-[0.72rem] sm:tracking-[0.2em]">
+              <p className="text-[0.66rem] font-bold uppercase tracking-[0.16em] text-textSecondary [overflow-wrap:anywhere] sm:text-[0.72rem] sm:tracking-[0.2em]">
                 {calcAge(patient.dateOfBirth)} years old • {patient.primaryDiagnosis}
               </p>
             </div>
@@ -142,7 +142,7 @@ export const DashboardPage = () => {
         </div>
       </div>
 
-      <Card className="hero-card-pad relative overflow-hidden border-none bg-[linear-gradient(145deg,#4338ca,#6366f1_45%,#818cf8)] text-white shadow-calm">
+      <Card className="hero-card-pad relative overflow-hidden border-none bg-[linear-gradient(145deg,#4338ca,#5558e8_45%,#6a6ff0)] text-white shadow-calm">
         <div className="absolute -right-24 -top-16 h-72 w-72 rounded-full bg-white/10 blur-[85px]" />
         <div className="absolute -bottom-28 -left-10 h-72 w-72 rounded-full bg-white/12 blur-[95px]" />
 
@@ -153,7 +153,7 @@ export const DashboardPage = () => {
                 <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                 Daily AI Briefing
               </div>
-              <p className="text-[0.9rem] font-semibold text-white/70 sm:text-sm">{dashboard.currentDate}</p>
+              <p className="text-[0.9rem] font-semibold text-white/90 sm:text-sm">{dashboard.currentDate}</p>
             </div>
 
             {briefingLoading ? (
@@ -193,7 +193,7 @@ export const DashboardPage = () => {
               </div>
               <div className="min-w-0">
                 <p className="truncate font-['Outfit'] text-base font-bold text-white sm:text-lg">{patient.preferredName ?? patient.name}</p>
-                <p className="truncate text-[0.64rem] font-bold uppercase tracking-[0.16em] text-white/70 sm:text-[0.7rem] sm:tracking-[0.18em]">{patient.primaryDiagnosis}</p>
+                <p className="truncate text-[0.64rem] font-bold uppercase tracking-[0.16em] text-white/90 sm:text-[0.7rem] sm:tracking-[0.18em]">{patient.primaryDiagnosis}</p>
               </div>
             </div>
 
@@ -216,9 +216,9 @@ export const DashboardPage = () => {
                 },
               ].map((item) => (
                 <div key={item.label} className="rounded-[1.1rem] border border-white/10 bg-slate-950/10 px-3.5 py-3.5 sm:rounded-[1.35rem] sm:px-4 sm:py-4">
-                  <p className="text-[0.6rem] font-bold uppercase tracking-[0.18em] text-white/60 sm:text-[0.65rem] sm:tracking-[0.22em]">{item.label}</p>
+                  <p className="text-[0.6rem] font-bold uppercase tracking-[0.18em] text-white/90 sm:text-[0.65rem] sm:tracking-[0.22em]">{item.label}</p>
                   <p className="mt-2 font-['Outfit'] text-lg font-bold text-white sm:text-xl">{item.value}</p>
-                  <p className="mt-1 text-[0.82rem] leading-5 text-white/70 sm:text-sm sm:leading-6">{item.meta}</p>
+                  <p className="mt-1 text-[0.82rem] leading-5 text-white/90 sm:text-sm sm:leading-6">{item.meta}</p>
                 </div>
               ))}
             </div>
@@ -385,7 +385,7 @@ export const DashboardPage = () => {
           {featuredInsight ? (
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
               <div className="rounded-[1.6rem] bg-gradient-to-br from-brandDark to-brand p-5 text-white shadow-calm sm:rounded-[1.9rem] sm:p-6">
-                <div className="flex items-center gap-2 text-white/72">
+                <div className="flex items-center gap-2 text-white/90">
                   <Sparkles className="h-4 w-4" />
                   <p className="text-[0.7rem] font-bold uppercase tracking-[0.22em]">{featuredInsight.insightType.replace("_", " ")}</p>
                 </div>

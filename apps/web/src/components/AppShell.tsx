@@ -284,7 +284,7 @@ export const AppShell = () => {
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-['Outfit'] font-bold text-textPrimary">{patient.preferredName ?? patient.name}</p>
-                <p className="truncate text-[0.68rem] font-bold uppercase tracking-[0.2em] text-textSecondary/70">
+                <p className="truncate text-[0.68rem] font-bold uppercase tracking-[0.2em] text-textSecondary">
                   {patient.primaryDiagnosis}
                 </p>
               </div>
@@ -296,14 +296,14 @@ export const AppShell = () => {
                 { label: "Visits", value: `${upcomingAppointmentCount}` },
               ].map((item) => (
                 <div key={item.label} className="rounded-2xl bg-slate-50/90 px-3 py-3 text-center ring-1 ring-slate-100">
-                  <p className="text-[0.58rem] font-bold uppercase tracking-[0.22em] text-textSecondary/70">{item.label}</p>
+                  <p className="text-[0.58rem] font-bold uppercase tracking-[0.22em] text-textSecondary">{item.label}</p>
                 <p className="mt-1 font-['Outfit'] text-base font-bold text-textPrimary">{item.value}</p>
                 </div>
               ))}
             </div>
               <div className="mt-4 flex items-center justify-between rounded-[1.2rem] border border-slate-100 bg-slate-50/75 px-4 py-3">
               <div>
-                <p className="text-[0.62rem] font-bold uppercase tracking-[0.22em] text-textSecondary/70">Lead Clinician</p>
+                <p className="text-[0.62rem] font-bold uppercase tracking-[0.22em] text-textSecondary">Lead Clinician</p>
                 <p className="mt-1 text-[0.85rem] font-semibold text-textPrimary">{patient.primaryDoctorName}</p>
               </div>
               <Badge tone="brand" className="rounded-xl px-3 py-1 text-[0.62rem]">Active</Badge>
@@ -319,7 +319,7 @@ export const AppShell = () => {
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <div className="h-1.5 w-1.5 rounded-full bg-brand animate-pulse" />
-                <p className="font-['Outfit'] text-[0.65rem] font-bold uppercase tracking-[0.25em] text-brand/70 leading-none">{pageTitle}</p>
+                <p className="font-['Outfit'] text-[0.65rem] font-bold uppercase tracking-[0.25em] text-brandDark leading-none">{pageTitle}</p>
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-2.5 sm:mt-2.5 sm:gap-4">
                 <h2 className="sr-only min-w-0 flex-1 truncate sm:not-sr-only font-['Outfit'] text-[1.18rem] font-bold tracking-tight text-textPrimary sm:text-[1.55rem]">
@@ -490,10 +490,10 @@ export const AppShell = () => {
                   </div>
                   <div className="min-w-0">
                     <h3 className="truncate font-['Outfit'] text-lg font-bold text-textPrimary sm:text-xl">CareCircle AI</h3>
-                    <p className="hidden truncate text-[10px] font-bold uppercase tracking-widest text-textSecondary opacity-60 sm:block">
+                    <p className="hidden truncate text-[10px] font-bold uppercase tracking-widest text-textSecondary sm:block">
                       Drag this bar to move the window
                     </p>
-                    <p className="truncate text-[10px] font-bold uppercase tracking-[0.2em] text-textSecondary opacity-60 sm:hidden">
+                    <p className="truncate text-[10px] font-bold uppercase tracking-[0.2em] text-textSecondary sm:hidden">
                       Quick care support
                     </p>
                   </div>
@@ -528,7 +528,7 @@ export const AppShell = () => {
                     <Icon className="h-5 w-5" />
                   </div>
                   <span className="min-w-0 flex-1 truncate">{label}</span>
-                  <ChevronRight className="h-4 w-4 text-textSecondary/60" />
+                  <ChevronRight className="h-4 w-4 text-textSecondary" />
                 </Link>
               ))}
             </div>
@@ -610,7 +610,7 @@ export const AppShell = () => {
                       <p className="mt-2 text-sm leading-6 text-textSecondary">{notification.message}</p>
                     </div>
                     <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
-                      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-textSecondary/70">
+                      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-textSecondary">
                         {relativeTime(notification.createdAt)}
                       </p>
                       {!notification.isRead ? (
@@ -643,7 +643,7 @@ export const AppShell = () => {
             <div className="relative z-10">
               <div className="glass-chip w-fit text-white/85">High priority</div>
               <p className="mt-4 font-['Outfit'] text-[1.45rem] font-bold sm:text-2xl">The fastest route to urgent care information.</p>
-              <p className="mt-2 text-[0.85rem] leading-6 text-white/78 sm:text-sm">
+              <p className="mt-2 text-[0.85rem] leading-6 text-white/90 sm:text-sm">
                 Use these actions to call for help, reach the doctor, or open the full emergency workspace.
               </p>
             </div>

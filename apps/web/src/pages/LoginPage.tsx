@@ -65,7 +65,7 @@ export const LoginPage = () => {
             transition={{ delay: 0.35, duration: 0.7 }}
             className="max-w-2xl"
           >
-            <p className="font-['Outfit'] text-sm font-bold uppercase tracking-[0.28em] text-white/68">CareCircle AI</p>
+            <p className="font-['Outfit'] text-sm font-bold uppercase tracking-[0.28em] text-white/90">CareCircle AI</p>
             <h1 className="hero-display mt-6">
               Professional care coordination that still feels human.
             </h1>
@@ -96,7 +96,7 @@ export const LoginPage = () => {
             ].map((item) => (
               <div key={item.title} className="rounded-[1.8rem] border border-white/12 bg-white/10 p-5 backdrop-blur-md">
                 <p className="font-['Outfit'] text-base font-bold xl:text-lg">{item.title}</p>
-                <p className="mt-2 text-sm leading-6 text-white/72">{item.body}</p>
+                <p className="mt-2 text-sm leading-6 text-white/90">{item.body}</p>
               </div>
             ))}
           </motion.div>
@@ -113,7 +113,7 @@ export const LoginPage = () => {
           <div className="rounded-[1.8rem] border border-white/80 bg-white/82 p-4 shadow-premium backdrop-blur-2xl sm:rounded-[2rem] sm:p-5 lg:hidden">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <p className="font-['Outfit'] text-[0.72rem] font-bold uppercase tracking-[0.22em] text-brand/80">CareCircle AI</p>
+                <p className="font-['Outfit'] text-[0.72rem] font-bold uppercase tracking-[0.22em] text-brandDark">CareCircle AI</p>
                 <h1 className="mt-2 font-['Outfit'] text-[1.65rem] font-bold tracking-tight text-textPrimary sm:text-2xl">Care, organized beautifully.</h1>
               </div>
               <div className="rounded-2xl bg-brandSoft p-3 text-brandDark shadow-sm">
@@ -138,7 +138,7 @@ export const LoginPage = () => {
           <Card className="mesh-card p-5 sm:p-8 lg:p-10">
             <div className="mb-8 flex items-start justify-between gap-4">
               <div className="min-w-0">
-                <p className="font-['Outfit'] text-[0.74rem] font-bold uppercase tracking-[0.24em] text-brand/75">Welcome back</p>
+                <p className="font-['Outfit'] text-[0.74rem] font-bold uppercase tracking-[0.24em] text-brandDark">Welcome back</p>
                 <h2 className="responsive-title-xl mt-3 text-textPrimary">Sign in to your care workspace</h2>
                 <p className="mt-3 max-w-md text-sm leading-6 text-textSecondary sm:text-base sm:leading-7">
                   Access your dashboard, review the day&apos;s plan, and keep every caregiver aligned in one place.
@@ -193,7 +193,7 @@ export const LoginPage = () => {
 
             {hasBrowserSupabaseAuth && appConfig.googleAuthEnabled ? (
               <>
-                <div className="my-8 flex items-center gap-4 text-sm text-textSecondary/50">
+                <div className="my-8 flex items-center gap-4 text-sm text-textSecondary">
                   <div className="h-px flex-1 bg-borderColor/60" />
                   <span className="font-bold uppercase tracking-widest text-[10px]">Alternative sign-in</span>
                   <div className="h-px flex-1 bg-borderColor/60" />
@@ -236,7 +236,7 @@ export const LoginPage = () => {
                   </button>
                 ))}
               </div>
-              <p className="mt-4 text-center text-[10px] font-bold uppercase tracking-[0.22em] text-textSecondary/70">
+              <p className="mt-4 text-center text-[10px] font-bold uppercase tracking-[0.22em] text-textSecondary">
                 Demo password: <span className="text-brand">{demoPassword}</span>
               </p>
             </div>
@@ -248,7 +248,7 @@ export const LoginPage = () => {
                   Create account
                 </Link>
               </p>
-              <p className="text-xs font-medium uppercase tracking-[0.22em] text-textSecondary/60">
+              <p className="text-xs font-medium uppercase tracking-[0.22em] text-textSecondary">
                 Secure, role-based access
               </p>
             </div>

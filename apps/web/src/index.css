@@ -6,8 +6,8 @@
 
 :root {
   --base-font-size: 16px;
-  --color-primary: #6366f1;
-  --color-primary-rgb: 99 102 241;
+  --color-primary: #5558e8;
+  --color-primary-rgb: 85 88 232;
   --color-primary-light: #eef2ff;
   --color-primary-light-rgb: 238 242 255;
   --color-primary-dark: #4338ca;
@@ -19,8 +19,8 @@
   --color-surface: #ffffff;
   --color-text-primary: #0f172a;
   --color-text-primary-rgb: 15 23 42;
-  --color-text-secondary: #64748b;
-  --color-text-secondary-rgb: 100 116 139;
+  --color-text-secondary: #505e75;
+  --color-text-secondary-rgb: 80 94 117;
   --color-border: #e2e8f0;
   --color-border-rgb: 226 232 240;
 
@@ -35,8 +35,8 @@
 }
 
 [data-theme="teal"] {
-  --color-primary: #6366f1;
-  --color-primary-rgb: 99 102 241;
+  --color-primary: #5558e8;
+  --color-primary-rgb: 85 88 232;
   --color-primary-light: #eef2ff;
   --color-primary-light-rgb: 238 242 255;
   --color-primary-dark: #4338ca;
@@ -66,6 +66,9 @@
   --color-surface: #ffffff;
   --color-text-primary: #020617;
   --color-text-secondary: #334155;
+  --color-text-secondary-rgb: 51 65 85;
+  --color-text-primary-rgb: 2 6 23;
+  --color-border-rgb: 148 163 184;
   --color-border: #94a3b8;
 }
 
@@ -207,7 +210,7 @@ svg {
   }
 
   .eyebrow {
-    @apply font-['Outfit'] text-[0.8rem] font-bold uppercase tracking-[0.24em] text-brand/80;
+    @apply font-['Outfit'] text-[0.8rem] font-bold uppercase tracking-[0.24em] text-brandDark;
   }
 
   .field-label {
@@ -255,7 +258,13 @@ svg {
   .glass-chip {
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.52));
     box-shadow: 0 14px 30px -24px rgba(15, 23, 42, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.86);
-    @apply inline-flex items-center gap-1.5 rounded-full border border-white/70 px-3 py-1.5 font-['Outfit'] text-[0.64rem] font-bold uppercase tracking-[0.18em] text-textSecondary/85 backdrop-blur-xl sm:gap-2 sm:px-4 sm:py-2 sm:text-[0.72rem] sm:tracking-[0.2em];
+    @apply inline-flex items-center gap-1.5 rounded-full border border-white/70 px-3 py-1.5 font-['Outfit'] text-[0.64rem] font-bold uppercase tracking-[0.18em] text-textSecondary backdrop-blur-xl sm:gap-2 sm:px-4 sm:py-2 sm:text-[0.72rem] sm:tracking-[0.2em];
+  }
+
+  /* On the dark hero, the pale chip hid its own white text. */
+  .hero-shell .glass-chip {
+    background: rgba(255, 255, 255, 0.16);
+    @apply border-white/30 text-white;
   }
 
   .section-well {
@@ -265,7 +274,7 @@ svg {
   }
 
   .hero-shell {
-    background: linear-gradient(140deg, rgba(67, 56, 202, 0.98), rgba(99, 102, 241, 0.94) 50%, rgba(15, 23, 42, 0.9));
+    background: linear-gradient(140deg, rgba(67, 56, 202, 0.98), rgba(85, 88, 232, 0.94) 50%, rgba(15, 23, 42, 0.9));
     box-shadow: 0 34px 70px -32px rgba(67, 56, 202, 0.45);
     @apply relative overflow-hidden rounded-[1.7rem] text-white sm:rounded-[2.15rem];
   }

@@ -99,7 +99,7 @@ export const SectionHeader = ({
   <div className={cn("mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between", className)}>
     <div className="min-w-0 max-w-2xl">
       <h2 className={cn("text-balance font-['Outfit'] text-[1.28rem] font-bold leading-tight tracking-tight text-textPrimary sm:text-[1.6rem] xl:text-[2rem]", titleClassName)}>{title}</h2>
-      {description ? <p className="mt-2 max-w-xl text-[0.84rem] font-medium leading-relaxed text-textSecondary/90 sm:mt-3 sm:text-[0.93rem]">{description}</p> : null}
+      {description ? <p className="mt-2 max-w-xl text-[0.84rem] font-medium leading-relaxed text-textSecondary sm:mt-3 sm:text-[0.93rem]">{description}</p> : null}
     </div>
     {action ? <div className="flex w-full shrink-0 flex-wrap gap-2 sm:w-auto sm:justify-end">{action}</div> : null}
   </div>
@@ -129,19 +129,19 @@ export const Field = ({
 }) => (
   <div className={cn("space-y-2.5", className)}>
     <label className="block">
-      <span className="mb-2 block text-balance font-['Outfit'] text-[0.72rem] font-bold uppercase tracking-[0.18em] text-textSecondary/80 sm:mb-2.5 sm:text-[0.78rem] sm:tracking-[0.22em]">
+      <span className="mb-2 block text-balance font-['Outfit'] text-[0.72rem] font-bold uppercase tracking-[0.18em] text-textSecondary sm:mb-2.5 sm:text-[0.78rem] sm:tracking-[0.22em]">
         {label}
       </span>
       {children}
     </label>
-    {hint ? <p className="text-[0.82rem] font-medium leading-relaxed text-textSecondary/85 sm:text-[0.85rem]">{hint}</p> : null}
+    {hint ? <p className="text-[0.82rem] font-medium leading-relaxed text-textSecondary sm:text-[0.85rem]">{hint}</p> : null}
   </div>
 );
 
 export const Input = ({ className, ...props }: React.InputHTMLAttributes<HTMLInputElement>) => (
   <input
     className={cn(
-      "min-h-[44px] w-full min-w-0 rounded-[1.05rem] border border-white/70 bg-[linear-gradient(180deg,rgba(255,255,255,0.86),rgba(255,255,255,0.66))] px-4 py-2.5 text-[0.9rem] font-medium text-textPrimary outline-none shadow-[0_14px_26px_-22px_rgba(15,23,42,0.45)] transition-all duration-300 placeholder:text-textSecondary/45 focus:border-brand/40 focus:bg-white focus:ring-4 focus:ring-brand/8 focus-visible:outline-none sm:min-h-[48px] sm:rounded-[1.2rem] sm:px-5 sm:py-3 sm:text-[0.96rem]",
+      "min-h-[44px] w-full min-w-0 rounded-[1.05rem] border border-slate-400/80 bg-[linear-gradient(180deg,rgba(255,255,255,0.86),rgba(255,255,255,0.66))] px-4 py-2.5 text-[0.9rem] font-medium text-textPrimary outline-none shadow-[0_14px_26px_-22px_rgba(15,23,42,0.45)] transition-all duration-300 placeholder:text-textSecondary focus:border-brand/40 focus:bg-white focus:ring-4 focus:ring-brand/8 focus-visible:outline-none sm:min-h-[48px] sm:rounded-[1.2rem] sm:px-5 sm:py-3 sm:text-[0.96rem]",
       className,
     )}
     {...props}
@@ -151,7 +151,7 @@ export const Input = ({ className, ...props }: React.InputHTMLAttributes<HTMLInp
 export const Textarea = ({ className, ...props }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) => (
   <textarea
     className={cn(
-      "min-h-[116px] w-full min-w-0 rounded-[1.05rem] border border-white/70 bg-[linear-gradient(180deg,rgba(255,255,255,0.86),rgba(255,255,255,0.66))] px-4 py-3 text-[0.9rem] font-medium text-textPrimary outline-none shadow-[0_14px_26px_-22px_rgba(15,23,42,0.45)] transition-all duration-300 placeholder:text-textSecondary/45 focus:border-brand/40 focus:bg-white focus:ring-4 focus:ring-brand/8 focus-visible:outline-none resize-none sm:min-h-[132px] sm:rounded-[1.2rem] sm:px-5 sm:py-3.5 sm:text-[0.96rem]",
+      "min-h-[116px] w-full min-w-0 rounded-[1.05rem] border border-slate-400/80 bg-[linear-gradient(180deg,rgba(255,255,255,0.86),rgba(255,255,255,0.66))] px-4 py-3 text-[0.9rem] font-medium text-textPrimary outline-none shadow-[0_14px_26px_-22px_rgba(15,23,42,0.45)] transition-all duration-300 placeholder:text-textSecondary focus:border-brand/40 focus:bg-white focus:ring-4 focus:ring-brand/8 focus-visible:outline-none resize-none sm:min-h-[132px] sm:rounded-[1.2rem] sm:px-5 sm:py-3.5 sm:text-[0.96rem]",
       className,
     )}
     {...props}
@@ -161,7 +161,7 @@ export const Textarea = ({ className, ...props }: React.TextareaHTMLAttributes<H
 export const Select = ({ className, ...props }: React.SelectHTMLAttributes<HTMLSelectElement>) => (
   <select
     className={cn(
-      "min-h-[44px] w-full min-w-0 cursor-pointer appearance-none rounded-[1.05rem] border border-white/70 bg-[linear-gradient(180deg,rgba(255,255,255,0.86),rgba(255,255,255,0.66))] px-4 py-2.5 text-[0.9rem] font-medium text-textPrimary outline-none shadow-[0_14px_26px_-22px_rgba(15,23,42,0.45)] transition-all duration-300 focus:border-brand/40 focus:bg-white focus:ring-4 focus:ring-brand/8 focus-visible:outline-none sm:min-h-[48px] sm:rounded-[1.2rem] sm:px-5 sm:py-3 sm:text-[0.96rem]",
+      "min-h-[44px] w-full min-w-0 cursor-pointer appearance-none rounded-[1.05rem] border border-slate-400/80 bg-[linear-gradient(180deg,rgba(255,255,255,0.86),rgba(255,255,255,0.66))] px-4 py-2.5 text-[0.9rem] font-medium text-textPrimary outline-none shadow-[0_14px_26px_-22px_rgba(15,23,42,0.45)] transition-all duration-300 focus:border-brand/40 focus:bg-white focus:ring-4 focus:ring-brand/8 focus-visible:outline-none sm:min-h-[48px] sm:rounded-[1.2rem] sm:px-5 sm:py-3 sm:text-[0.96rem]",
       className,
     )}
     {...props}

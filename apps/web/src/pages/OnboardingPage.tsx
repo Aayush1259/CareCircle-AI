@@ -227,7 +227,7 @@ export const OnboardingPage = () => {
               <CheckCircle2 className="h-8 w-8" />
               <div>
                 <p className="text-lg font-bold">Here's what to do first:</p>
-                <p className="text-sm text-brandDark/80">You can do these in any order.</p>
+                <p className="text-sm text-brandDark">You can do these in any order.</p>
               </div>
             </div>
             <div className="mt-5 grid gap-3">
@@ -288,7 +288,7 @@ export const OnboardingPage = () => {
                 { label: "Feel", value: "Calm and guided" },
               ].map((item) => (
                 <div key={item.label} className="os-shell-soft px-4 py-4 text-white">
-                  <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-white/62">{item.label}</p>
+                  <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-white/90">{item.label}</p>
                   <p className="mt-2 font-['Outfit'] text-lg font-bold">{item.value}</p>
                 </div>
               ))}

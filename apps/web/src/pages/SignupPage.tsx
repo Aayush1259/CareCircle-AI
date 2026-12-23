@@ -145,7 +145,7 @@ export const SignupPage = () => {
             initial={{ opacity: 0, y: -18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.25, duration: 0.7 }}
-            className="inline-flex w-fit rounded-full border border-white/15 bg-white/10 px-5 py-2 text-[0.68rem] font-bold uppercase tracking-[0.3em] text-white/78 backdrop-blur-md"
+            className="inline-flex w-fit rounded-full border border-white/15 bg-white/10 px-5 py-2 text-[0.68rem] font-bold uppercase tracking-[0.3em] text-white/90 backdrop-blur-md"
           >
             Guided Onboarding
           </motion.div>
@@ -156,7 +156,7 @@ export const SignupPage = () => {
             transition={{ delay: 0.35, duration: 0.7 }}
             className="max-w-2xl"
           >
-            <p className="font-['Outfit'] text-sm font-bold uppercase tracking-[0.24em] text-white/60">CareCircle AI</p>
+            <p className="font-['Outfit'] text-sm font-bold uppercase tracking-[0.24em] text-white/90">CareCircle AI</p>
             <h1 className="hero-display mt-6">
               Build a care hub that feels calm, coordinated, and trustworthy.
             </h1>
@@ -180,7 +180,7 @@ export const SignupPage = () => {
                   </div>
                   <div className="text-left">
                     <p className="text-sm font-bold">{roleLabel(item.role)}</p>
-                    <p className="text-xs text-white/65">{roleDescription(item.role)}</p>
+                    <p className="text-xs text-white/90">{roleDescription(item.role)}</p>
                   </div>
                 </motion.div>
               ))}
@@ -199,7 +199,7 @@ export const SignupPage = () => {
           <div className="rounded-[1.8rem] border border-white/80 bg-white/82 p-4 shadow-premium backdrop-blur-2xl sm:rounded-[2rem] sm:p-5 lg:hidden">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="font-['Outfit'] text-[0.72rem] font-bold uppercase tracking-[0.22em] text-brand/80">CareCircle AI</p>
+                <p className="font-['Outfit'] text-[0.72rem] font-bold uppercase tracking-[0.22em] text-brandDark">CareCircle AI</p>
                 <h1 className="mt-2 font-['Outfit'] text-[1.65rem] font-bold tracking-tight text-textPrimary sm:text-2xl">Create your care workspace.</h1>
               </div>
               <div className="rounded-[1.4rem] bg-brandSoft p-3 text-brandDark shadow-sm">
@@ -220,7 +220,7 @@ export const SignupPage = () => {
           <div className="rounded-[2.25rem] border border-white/80 bg-white/84 p-5 shadow-premium backdrop-blur-2xl sm:p-8 lg:p-10">
             <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div>
-                <p className="font-['Outfit'] text-[0.74rem] font-bold uppercase tracking-[0.24em] text-brand/75">Join CareCircle</p>
+                <p className="font-['Outfit'] text-[0.74rem] font-bold uppercase tracking-[0.24em] text-brandDark">Join CareCircle</p>
                 <h2 className="responsive-title-xl mt-3 text-textPrimary">Set up a role-aware account</h2>
                 <p className="mt-3 max-w-2xl text-sm leading-6 text-textSecondary sm:text-base sm:leading-7">
                   Choose how you participate in care, then we&apos;ll keep the interface focused on the information and actions that matter to you.
@@ -276,7 +276,7 @@ export const SignupPage = () => {
                     <p className="mt-1 text-[0.88rem] leading-6 text-textSecondary sm:text-sm">{roleDescription(selectedRole.role)}</p>
                   </div>
                   <div className="w-full rounded-[1.2rem] bg-white px-4 py-3 shadow-[0_10px_22px_-18px_rgba(15,23,42,0.45)] ring-1 ring-slate-100 sm:w-auto sm:rounded-[1.4rem]">
-                    <p className="text-[0.68rem] font-bold uppercase tracking-[0.22em] text-textSecondary/70">Access model</p>
+                    <p className="text-[0.68rem] font-bold uppercase tracking-[0.22em] text-textSecondary">Access model</p>
                     <p className="mt-1 text-[0.92rem] font-semibold text-textPrimary sm:text-base">
                       {selectedRole.role === "doctor" ? "Clinical review workflow" : selectedRole.role === "family_member" ? "Read-and-support access" : "Care management workflow"}
                     </p>
@@ -370,13 +370,13 @@ export const SignupPage = () => {
             </form>
 
             <div className="mt-8 flex flex-col items-start justify-between gap-3 border-t border-slate-100 pt-6 text-sm sm:flex-row sm:items-center">
-              <p className="text-textSecondary/85">
+              <p className="text-textSecondary">
                 Already have an account?{" "}
                 <Link to={inviteToken ? `/login?inviteToken=${inviteToken}` : "/login"} className="font-bold text-brand transition-colors hover:text-brandDark">
                   Back to sign in
                 </Link>
               </p>
-              <p className="text-xs font-medium uppercase tracking-[0.22em] text-textSecondary/60">
+              <p className="text-xs font-medium uppercase tracking-[0.22em] text-textSecondary">
                 Professional, role-based onboarding
               </p>
             </div>

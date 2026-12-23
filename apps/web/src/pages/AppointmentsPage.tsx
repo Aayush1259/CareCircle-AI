@@ -459,7 +459,7 @@ export const AppointmentsPage = () => {
           <div className="space-y-8 p-1">
             <div className="rounded-[2rem] bg-gradient-to-br from-brand/90 to-brandDark p-8 text-white shadow-lg overflow-hidden relative">
               <div className="relative z-10">
-                <p className="text-white/70 font-bold uppercase tracking-widest text-xs mb-3">Target Provider</p>
+                <p className="text-white/90 font-bold uppercase tracking-widest text-xs mb-3">Target Provider</p>
                 <h2 className="font-['Outfit'] text-3xl font-bold">{prepTarget.doctorName}</h2>
                 <p className="mt-1 text-white/80 font-medium">{prepTarget.specialty} | {prepTarget.clinicName}</p>
                 <div className="mt-6 flex flex-wrap gap-4 text-sm font-medium">

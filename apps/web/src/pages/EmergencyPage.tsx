@@ -111,7 +111,7 @@ export const EmergencyPage = () => {
             <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/10 backdrop-blur-md">
               <ShieldAlert className="h-5 w-5 text-white" />
             </div>
-            <p className="text-sm font-bold uppercase tracking-[0.28em] text-white/70">Emergency Quick Access</p>
+            <p className="text-sm font-bold uppercase tracking-[0.28em] text-white/90">Emergency Quick Access</p>
           </div>
 
           <h1 className="hero-display mt-5 max-w-3xl text-white">
@@ -128,7 +128,7 @@ export const EmergencyPage = () => {
               { label: "Allergies", value: `${allergyCount}` },
             ].map((item) => (
               <div key={item.label} className="os-shell-soft px-4 py-4 text-white">
-                <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-white/65">{item.label}</p>
+                <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-white/90">{item.label}</p>
                 <p className="mt-2 font-['Outfit'] text-lg font-bold">{item.value}</p>
               </div>
             ))}

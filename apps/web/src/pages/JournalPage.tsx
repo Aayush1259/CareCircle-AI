@@ -404,7 +404,7 @@ export const JournalPage = () => {
               </div>
               <div className="rounded-[1.5rem] bg-amber-50 border border-amber-100 p-6 shadow-sm">
                 <p className="font-['Outfit'] font-bold text-amber-900 mb-3">Concerns</p>
-                <ul className="space-y-2 text-sm text-amber-900/70">
+                <ul className="space-y-2 text-sm text-amber-900">
                   {patternReport.concerns.map((item) => (
                     <li key={item} className="flex items-start gap-2 leading-relaxed">• {item}</li>
                   ))}
@@ -412,7 +412,7 @@ export const JournalPage = () => {
               </div>
               <div className="rounded-[1.5rem] bg-brandSoft/40 border border-brand/10 p-6 shadow-sm">
                 <p className="font-['Outfit'] font-bold text-brandDark mb-3">Doctor topics</p>
-                <ul className="space-y-2 text-sm text-brandDark/70">
+                <ul className="space-y-2 text-sm text-brandDark">
                   {patternReport.doctor_topics.map((item) => (
                     <li key={item} className="flex items-start gap-2 leading-relaxed">• {item}</li>
                   ))}
@@ -440,7 +440,7 @@ export const JournalPage = () => {
               </div>
               <div>
                 <p className="font-['Outfit'] font-bold text-lg">AI note analysis is restricted</p>
-                <p className="mt-1 text-base text-amber-900/70 leading-relaxed">
+                <p className="mt-1 text-base text-amber-900 leading-relaxed">
                   Family accounts can still read shared notes, but pattern analysis stays with caregivers and clinicians for medical privacy.
                 </p>
               </div>

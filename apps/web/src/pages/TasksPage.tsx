@@ -203,7 +203,7 @@ export const TasksPage = () => {
             ].map(({ id, title, tasks, tone, icon: Icon }) => (
               <div key={id} className="flex flex-col h-full">
                 <div className={`mb-6 flex items-center justify-between p-5 rounded-2xl transition-colors ${
-                  id === 'overdue' ? 'bg-red-50 text-red-600' :
+                  id === 'overdue' ? 'bg-red-50 text-red-700' :
                   id === 'today' ? 'bg-indigo-50 text-indigo-600' : 'bg-slate-50 text-slate-600'
                 }`}>
                   <div className="flex items-center gap-3">
@@ -253,7 +253,7 @@ export const TasksPage = () => {
 
                                   <div className="mt-auto flex items-center justify-between pt-5 border-t border-slate-50">
                                     <div className="flex items-center gap-2">
-                                      <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-widest ${task.assignedTo === bootstrap.viewer.id ? 'bg-brandSoft text-brand' : 'bg-slate-50 text-slate-400'}`}>
+                                      <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-widest ${task.assignedTo === bootstrap.viewer.id ? 'bg-brandSoft text-brand' : 'bg-slate-50 text-slate-600'}`}>
                                         <User className="h-3 w-3" />
                                         {task.assignedTo === bootstrap.viewer.id ? "Me" : "Team"}
                                       </div>

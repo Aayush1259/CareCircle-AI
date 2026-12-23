@@ -293,7 +293,7 @@ export const SettingsPage = () => {
           <p className="hero-body-copy mt-3 max-w-2xl text-white/80">
             Profile, alerts, privacy, and support stay organized in one clean control center.
           </p>
-          <div className="mt-4 flex flex-wrap gap-2 text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-white/70">
+          <div className="mt-4 flex flex-wrap gap-2 text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-white/90">
             <span>Role-based access</span>
             <span className="text-white/35">•</span>
             <span>{canExport ? "Export tools available" : "Standard account tools"}</span>
@@ -630,7 +630,7 @@ export const SettingsPage = () => {
                               <p className="text-[0.85rem] font-semibold text-textPrimary sm:text-sm">{entry.action.replaceAll("_", " ")}</p>
                               <p className="mt-1 text-[0.82rem] text-textSecondary sm:text-sm">{entry.detail}</p>
                             </div>
-                            <p className="shrink-0 text-xs font-semibold uppercase tracking-[0.18em] text-textSecondary/70">{formatDate(entry.createdAt)}</p>
+                            <p className="shrink-0 text-xs font-semibold uppercase tracking-[0.18em] text-textSecondary">{formatDate(entry.createdAt)}</p>
                           </div>
                         ))
                       )}

@@ -432,18 +432,18 @@ export const FamilyPage = () => {
 
         <Card className="rounded-[2.5rem] bg-gradient-to-br from-brand via-brandDark to-brand/90 p-10 text-white shadow-premium relative overflow-hidden flex flex-col justify-center">
           <div className="relative z-10">
-            <p className="text-sm font-bold uppercase tracking-[0.25em] text-white/70 mb-6">AI Unified Briefing</p>
+            <p className="text-sm font-bold uppercase tracking-[0.25em] text-white/90 mb-6">AI Unified Briefing</p>
             <h2 className="responsive-title-xl leading-tight">Collective impact this week.</h2>
             <p className="mt-8 text-xl leading-relaxed text-white/85 font-medium italic border-l-4 border-white/20 pl-6">
               "{weeklySummary}"
             </p>
             <div className="mt-10 flex flex-wrap gap-4">
               <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 flex-1 min-w-[120px] border border-white/10">
-                <p className="text-xs font-bold text-white/50 uppercase tracking-widest">Active Helpers</p>
+                <p className="text-xs font-bold text-white/90 uppercase tracking-widest">Active Helpers</p>
                 <p className="text-2xl font-bold mt-1">4</p>
               </div>
               <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 flex-1 min-w-[120px] border border-white/10">
-                <p className="text-xs font-bold text-white/50 uppercase tracking-widest">Tasks Done</p>
+                <p className="text-xs font-bold text-white/90 uppercase tracking-widest">Tasks Done</p>
                 <p className="text-2xl font-bold mt-1">12</p>
               </div>
             </div>
@@ -478,7 +478,7 @@ export const FamilyPage = () => {
                   className="group rounded-3xl border border-borderColor bg-white p-6 transition-all hover:border-brand/30 hover:shadow-sm"
                 >
                   <div className="flex items-start gap-4">
-                    <div className="h-10 w-10 shrink-0 rounded-full bg-slate-100 flex items-center justify-center font-bold text-slate-400 text-xs">
+                    <div className="h-10 w-10 shrink-0 rounded-full bg-slate-100 flex items-center justify-center font-bold text-slate-600 text-xs">
                       {event.actorName[0]}
                     </div>
                     <div className="min-w-0 flex-1">
@@ -562,9 +562,9 @@ export const FamilyPage = () => {
                           </div>
                         )}
                         <div className={`rounded-2xl px-5 py-4 shadow-sm ${ownMessage ? "bg-brand text-white rounded-tr-none" : "bg-white text-textPrimary rounded-tl-none border border-borderColor"}`}>
-                          {!ownMessage && <p className="text-[10px] font-bold uppercase tracking-widest text-brandDark/60 mb-1">{message.userName}</p>}
+                          {!ownMessage && <p className="text-[10px] font-bold uppercase tracking-widest text-brandDark mb-1">{message.userName}</p>}
                           <p className="text-sm leading-relaxed whitespace-pre-wrap">{message.messageText}</p>
-                          <div className={`mt-2 flex items-center gap-3 text-[9px] font-bold uppercase tracking-widest ${ownMessage ? "text-white/60" : "text-textSecondary"}`}>
+                          <div className={`mt-2 flex items-center gap-3 text-[9px] font-bold uppercase tracking-widest ${ownMessage ? "text-white/90" : "text-textSecondary"}`}>
                             <span>{formatMessageTime(message.createdAt)}</span>
                             {canManageFamily ? (
                               <button
@@ -630,8 +630,8 @@ export const FamilyPage = () => {
               return (
                 <div key={column.id} className="flex flex-col h-full">
                   <div className={`mb-6 flex items-center justify-between p-4 rounded-2xl ${
-                    column.id === 'overdue' ? 'bg-red-50 text-red-600' :
-                    column.id === 'done' ? 'bg-emerald-50 text-emerald-600' : 'bg-white text-textPrimary shadow-sm'
+                    column.id === 'overdue' ? 'bg-red-50 text-red-700' :
+                    column.id === 'done' ? 'bg-emerald-50 text-emerald-700' : 'bg-white text-textPrimary shadow-sm'
                   }`}>
                     <div className="flex items-center gap-3">
                       <ColumnIcon className="h-5 w-5" />
@@ -671,7 +671,7 @@ export const FamilyPage = () => {
                                   </div>
                                   <div className="mt-auto pt-4 border-t border-slate-50 flex items-center justify-between">
                                     <div className="flex items-center gap-2">
-                                      <div className="h-6 w-6 rounded-lg bg-slate-100 flex items-center justify-center text-[8px] font-bold text-slate-400">
+                                      <div className="h-6 w-6 rounded-lg bg-slate-100 flex items-center justify-center text-[8px] font-bold text-slate-600">
                                         {assignedMember ? avatarLabel(assignedMember.name) : "?"}
                                       </div>
                                       <span className="text-[10px] font-bold text-textSecondary uppercase">{assignedMember ? assignedMember.name.split(' ')[0] : "Open"}</span>
