@@ -2243,7 +2243,7 @@ export const createServer = () => {
   app.post("/api/settings/profile/email-change/confirm", asyncHandler(async (request, response) => {
     const token = trimmedText(request.body?.token);
     const pending = getPendingEmailUpdateByToken(token);
-    if (!pending) {
+    if (!pending || pending.confirmedAt || pending.userId !== getViewer().id) {
       response.status(404).json({ message: "That confirmation link is no longer valid." });
       return;
     }
@@ -2489,7 +2489,9 @@ export const createServer = () => {
   });
 
   app.patch("/api/notifications/:id/read", (request, response) => {
-    const notification = state.notifications.find((item) => item.id === request.params.id);
+    const notification = state.notifications.find(
+      (item) => item.id === request.params.id && item.userId === getViewer().id,
+    );
     if (!notification) {
       response.status(404).json({ message: "Notification not found." });
       return;
