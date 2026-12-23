@@ -49,7 +49,7 @@ const authHeader = async (_app: ReturnType<typeof createServer>) => {
     expiresIn: "1h",
   });
 
-  return { Authorization: `Bearer ${token}` };
+  return { Authorization: `Bearer ${token}`, "X-CareCircle-Patient-Id": patient.id };
 };
 
 describe("CareCircle API", () => {

@@ -7,13 +7,15 @@ import type {
   PatientAccessRecord,
   PatientAccessRole,
   PatientRecord,
+  AppSnapshot,
   UserRecord,
   UserRole,
 } from "@carecircle/shared";
-import { buildPatientAccessRecord, demoAccounts } from "@carecircle/shared";
+import { demoAccounts } from "@carecircle/shared";
 import { env, featureFlags } from "../env";
-import { getPatient, getState, getViewer, getViewerById, nextId, setActiveUser } from "../store";
+import { getState, getViewer, nextId, visiblePatient } from "../store";
 import { emailService } from "./email";
+import { createWorkspace, listPatients, openPatient, type Identity } from "./patients";
 import { persistenceService } from "./persistence";
 import { supabaseAdmin, supabasePublic } from "./supabase";
 
@@ -29,13 +31,10 @@ export class AuthError extends Error {
 const defaultPassword = "Demo1234!";
 const passwordResetLifetimeMs = 1000 * 60 * 60;
 
+/** Only who signed in. No health details, and no permissions that could be out of date. */
 interface TokenPayload {
   viewerId: string;
   mode: "demo" | "supabase";
-  viewer: UserRecord;
-  patient: AuthSession["patient"];
-  access: AuthSession["access"];
-  capabilities: AuthSession["capabilities"];
   expiresAt: string;
 }
 
@@ -121,51 +120,16 @@ const tokenExpiryFromJwt = (token: string) => {
   return new Date(Date.now() + sessionDurationMs).toISOString();
 };
 
-const buildSupabaseAccessSession = async (
-  token: string,
-  requestedPatientId?: string | null,
-): Promise<AuthSession | null> => {
-  if (!featureFlags.supabaseEnabled) return null;
-
+const identifySupabaseToken = async (token: string): Promise<Identity | null> => {
   const authClient = supabaseAdmin ?? supabasePublic;
-  if (!authClient) return null;
+  if (!featureFlags.supabaseEnabled || !authClient) return null;
 
   try {
     const { data, error } = await authClient.auth.getUser(token);
-    if (error || !data.user?.id) {
-      return null;
-    }
-
-    const normalizedEmail = normalizeEmail(data.user.email ?? "");
-    if (!normalizedEmail) {
-      return null;
-    }
-
+    const normalizedEmail = normalizeEmail(data.user?.email ?? "");
+    if (error || !data.user?.id || !normalizedEmail) return null;
     const viewer = await persistenceService.loadUserByAuthIdentity(data.user.id, normalizedEmail);
-    if (!viewer) {
-      return null;
-    }
-
-    const snapshot = await persistenceService.loadRequestSnapshot(viewer.id, requestedPatientId);
-    const patient = snapshot.patients[0];
-    const access =
-      snapshot.patientAccess.find(
-        (record) => record.userId === viewer.id && record.patientId === snapshot.activePatientId,
-      ) ?? null;
-
-    if (!patient) {
-      return null;
-    }
-
-    return {
-      token,
-      viewer,
-      patient,
-      access,
-      capabilities: access?.capabilities ?? [],
-      mode: "supabase",
-      expiresAt: tokenExpiryFromJwt(token),
-    };
+    return viewer ? { viewerId: viewer.id, mode: "supabase", token, expiresAt: tokenExpiryFromJwt(token) } : null;
   } catch {
     return null;
   }
@@ -180,11 +144,7 @@ export const buildDefaultSettings = (viewer: Pick<UserRecord, "id">): AppSetting
     highContrast: false,
   },
   updatedAt: new Date().toISOString(),
-  helpLinks: [
-    { title: "How to use the dashboard", url: "https://www.loom.com/share/carecircle-dashboard" },
-    { title: "Uploading a document", url: "https://www.loom.com/share/carecircle-documents" },
-    { title: "Inviting family members", url: "https://www.loom.com/share/carecircle-family" },
-  ],
+  helpLinks: [],
 });
 
 const buildStarterPatient = (viewer: UserRecord): PatientRecord => {
@@ -213,171 +173,42 @@ const buildStarterPatient = (viewer: UserRecord): PatientRecord => {
   };
 };
 
-const provisionStarterWorkspace = async (viewer: UserRecord) => {
-  const currentState = getState();
-  const defaultAccessRole = resolveAccessRole(viewer.role);
-  const defaultAccessLevel = resolveAccessLevel(viewer.role);
-
-  let patient = currentState.patients.find((item) => item.userId === viewer.id);
-  if (!patient) {
-    patient = buildStarterPatient(viewer);
-    currentState.patients.unshift(patient);
-    await persistenceService.persistPatient(patient);
+/** A new account starts with an empty record of its own, never with somebody else's. */
+const openOrCreateRecord = async (identity: Identity, viewer: UserRecord): Promise<AppSnapshot> => {
+  if ((await listPatients(identity)).length === 0) {
+    await createWorkspace(
+      viewer,
+      buildStarterPatient(viewer),
+      { accessRole: resolveAccessRole(viewer.role), accessLevel: resolveAccessLevel(viewer.role) },
+      identity.mode,
+      buildDefaultSettings(viewer),
+    );
   }
-
-  let access = currentState.patientAccess.find(
-    (record) => record.patientId === patient.id && record.userId === viewer.id,
-  );
-  if (!access) {
-    access = buildPatientAccessRecord({
-      id: nextId("access"),
-      patientId: patient.id,
-      userId: viewer.id,
-      email: viewer.email,
-      name: viewer.name,
-      accessRole: defaultAccessRole,
-      accessLevel: defaultAccessLevel,
-      invitedBy: viewer.id,
-      joinStatus: "active",
-      inviteToken: nextId("invite"),
-      createdAt: new Date().toISOString(),
-      acceptedAt: new Date().toISOString(),
-      lastActive: new Date().toISOString(),
-    });
-    currentState.patientAccess.unshift(access);
-    await persistenceService.persistPatientAccess(access);
-  }
-
-  if (!currentState.settings.some((item) => item.userId === viewer.id)) {
-    const settings = buildDefaultSettings(viewer);
-    currentState.settings.unshift(settings);
-    await persistenceService.persistSettings(settings);
-  }
-
-  currentState.activeUserId = viewer.id;
-  currentState.activePatientId = patient.id;
-
-  return { patient, access };
+  return openPatient(identity);
 };
 
-const loadSnapshotForViewer = async (viewer: UserRecord) => {
-  try {
-    return await persistenceService.loadRequestSnapshot(viewer.id);
-  } catch (error) {
-    if (!(error instanceof Error) || !/does not have access to any patients yet/i.test(error.message)) {
-      throw error;
-    }
-
-    const starterWorkspace = await provisionStarterWorkspace(viewer);
-    return persistenceService.loadRequestSnapshot(viewer.id, starterWorkspace.patient.id);
-  }
-};
-
-const syncViewerWorkspace = (viewer: UserRecord) => {
-  const state = getState();
-  const patient = getPatient();
-  const defaultAccessRole = resolveAccessRole(viewer.role);
-  const defaultAccessLevel = resolveAccessLevel(viewer.role);
-
-  let access = state.patientAccess.find(
-    (record) => record.patientId === patient.id && record.userId === viewer.id,
-  );
-
-  if (access) {
-    const nextAccess = buildPatientAccessRecord({
-      id: access.id,
-      patientId: access.patientId,
-      userId: viewer.id,
-      email: viewer.email,
-      name: viewer.name,
-      accessRole: access.accessRole,
-      accessLevel: access.accessLevel,
-      permissions: access.permissions,
-      invitedBy: access.invitedBy,
-      joinStatus: access.joinStatus,
-      inviteToken: access.inviteToken,
-      createdAt: access.createdAt,
-      updatedAt: new Date().toISOString(),
-      acceptedAt: access.acceptedAt,
-      lastActive: new Date().toISOString(),
-    });
-    Object.assign(access, nextAccess);
-  } else {
-    access = buildPatientAccessRecord({
-      id: nextId("access"),
-      patientId: patient.id,
-      userId: viewer.id,
-      email: viewer.email,
-      name: viewer.name,
-      accessRole: defaultAccessRole,
-      accessLevel: defaultAccessLevel,
-      invitedBy: patient.userId,
-      joinStatus: "active",
-      inviteToken: nextId("invite"),
-      createdAt: new Date().toISOString(),
-      acceptedAt: new Date().toISOString(),
-      lastActive: new Date().toISOString(),
-    });
-    state.patientAccess.unshift(access);
-  }
-
-  if (!state.settings.some((item) => item.userId === viewer.id)) {
-    state.settings.unshift(buildDefaultSettings(viewer));
-  }
-
-  return access;
+const describeSession = (identity: Identity, snapshot: AppSnapshot): AuthSession => {
+  const viewer = snapshot.users.find((user) => user.id === identity.viewerId)!;
+  const access =
+    snapshot.patientAccess.find((record) => record.userId === viewer.id && record.joinStatus === "active") ?? null;
+  return {
+    token: identity.token,
+    viewer,
+    patient: visiblePatient(snapshot.patients[0], access),
+    access: access && { ...access, inviteToken: "" },
+    capabilities: access?.capabilities ?? [],
+    mode: identity.mode,
+    expiresAt: identity.expiresAt,
+  };
 };
 
 const buildSession = async (viewer: UserRecord, mode: "demo" | "supabase"): Promise<AuthSession> => {
-  if (mode === "supabase") {
-    const snapshot = await loadSnapshotForViewer(viewer);
-    const nextAccess =
-      snapshot.patientAccess.find((record) => record.userId === viewer.id && record.patientId === snapshot.activePatientId) ??
-      null;
-
-    const patient =
-      snapshot.patients.find((record) => record.id === snapshot.activePatientId) ??
-      snapshot.patients[0];
-
-    if (!nextAccess || !patient) {
-      throw new Error("CareCircle could not finish preparing this account's workspace.");
-    }
-
-    const currentState = getState();
-    currentState.activeUserId = viewer.id;
-    currentState.activePatientId = patient.id;
-
-    const expiresAt = new Date(Date.now() + sessionDurationMs).toISOString();
-    const session: Omit<AuthSession, "token"> = {
-      viewer,
-      patient,
-      access: nextAccess,
-      capabilities: nextAccess.capabilities,
-      mode,
-      expiresAt,
-    };
-    const token = jwt.sign({ viewerId: viewer.id, ...session }, env.jwtSecret, {
-      expiresIn: "7d",
-    });
-    return { token, ...session };
-  }
-
-  const access = syncViewerWorkspace(viewer);
-  const patient = getPatient();
-  setActiveUser(viewer.id);
   const expiresAt = new Date(Date.now() + sessionDurationMs).toISOString();
-  const session: Omit<AuthSession, "token"> = {
-    viewer,
-    patient,
-    access,
-    capabilities: access.capabilities,
-    mode,
-    expiresAt,
-  };
-  const token = jwt.sign({ viewerId: viewer.id, ...session }, env.jwtSecret, {
+  const token = jwt.sign({ viewerId: viewer.id, mode, expiresAt } satisfies TokenPayload, env.jwtSecret, {
     expiresIn: "7d",
   });
-  return { token, ...session };
+  const identity: Identity = { viewerId: viewer.id, mode, token, expiresAt };
+  return describeSession(identity, await openOrCreateRecord(identity, viewer));
 };
 
 const createViewer = (input: {
@@ -683,35 +514,33 @@ export const authService = {
     return { message: "Password updated. You can sign in again now." };
   },
 
-  getSessionFromToken(token?: string | null) {
+  /** Checks the sign-in token. It says who is asking, not what they may open. */
+  async identify(token?: string | null): Promise<Identity | null> {
     if (!token) return null;
 
+    let payload: TokenPayload;
     try {
-      const decoded = jwt.verify(token, env.jwtSecret) as TokenPayload;
-      return {
-        token,
-        viewer: decoded.viewer,
-        patient: decoded.patient,
-        access: decoded.access,
-        capabilities: decoded.capabilities,
-        mode: decoded.mode,
-        expiresAt: decoded.expiresAt,
-      };
+      payload = jwt.verify(token, env.jwtSecret) as TokenPayload;
     } catch {
-      return null;
+      return identifySupabaseToken(token);
     }
+    const identity: Identity = {
+      viewerId: payload.viewerId,
+      mode: payload.mode === "supabase" ? "supabase" : "demo",
+      token,
+      expiresAt: payload.expiresAt,
+    };
+    return (await this.loadViewer(identity)) ? identity : null;
   },
 
-  async resolveSessionFromToken(token?: string | null, requestedPatientId?: string | null) {
-    const localSession = this.getSessionFromToken(token);
-    if (localSession) {
-      return localSession;
-    }
+  async loadViewer({ viewerId, mode }: Pick<Identity, "viewerId" | "mode">): Promise<UserRecord | null> {
+    if (mode === "supabase") return persistenceService.loadUserById(viewerId);
+    return getState().users.find((user) => user.id === viewerId) ?? null;
+  },
 
-    if (!token) {
-      return null;
-    }
-
-    return buildSupabaseAccessSession(token, requestedPatientId);
+  async openSession(identity: Identity, requestedPatientId?: string | null): Promise<AuthSession> {
+    if (requestedPatientId) return describeSession(identity, await openPatient(identity, requestedPatientId));
+    const viewer = (await this.loadViewer(identity))!;
+    return describeSession(identity, await openOrCreateRecord(identity, viewer));
   },
 };

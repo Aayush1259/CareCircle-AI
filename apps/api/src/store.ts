@@ -16,7 +16,23 @@ import {
   type SecurityAuditRecord,
 } from "@carecircle/shared";
 
-let state = buildDemoSnapshot();
+/**
+ * Each patient has a separate record. A request is handed one of them after its access is checked,
+ * so code that forgets to filter by patient still cannot reach another patient's data.
+ */
+const loadWorkspaces = () => {
+  const records = [buildDemoSnapshot()];
+  records.forEach((record) =>
+    record.emergencyProtocols.forEach((protocol) => {
+      protocol.shareToken = randomUUID();
+    }),
+  );
+  return new Map(records.map((record) => [record.patients[0].id, record]));
+};
+
+let workspaces = loadWorkspaces();
+/** Used only outside a request, for example to find an account at sign-in. */
+let state = [...workspaces.values()][0];
 let feedbackRecords: FeedbackRecord[] = [];
 let pendingEmailUpdates: PendingEmailUpdateRecord[] = [];
 interface RequestScopeValue {
@@ -126,15 +142,20 @@ export const runWithRequestScope = <T>(scope: RequestScopeValue, callback: () =>
   requestScope.run(scope, callback);
 
 export const resetState = () => {
-  state = buildDemoSnapshot();
+  workspaces = loadWorkspaces();
+  state = [...workspaces.values()][0];
   feedbackRecords = [];
   pendingEmailUpdates = [];
   return state;
 };
 
-export const replaceState = (nextState: AppSnapshot) => {
-  state = nextState;
-  return state;
+export const listWorkspaces = () => [...workspaces.values()];
+
+export const getWorkspace = (patientId: string) => workspaces.get(patientId);
+
+export const addWorkspace = (workspace: AppSnapshot) => {
+  workspaces.set(workspace.patients[0].id, workspace);
+  return workspace;
 };
 
 export const getViewer = () => {
@@ -157,11 +178,6 @@ export const getViewerAccess = (): PatientAccessRecord | null =>
   ) ?? null;
 
 export const getViewerCapabilities = () => getViewerAccess()?.capabilities ?? [];
-
-export const setActiveUser = (userId: string) => {
-  state.activeUserId = userId;
-  return getViewer();
-};
 
 export const getPatient = () => {
   const patient = resolveState().patients.find((item) => item.id === resolvePatientId());

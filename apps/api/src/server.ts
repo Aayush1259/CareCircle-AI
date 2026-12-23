@@ -15,6 +15,8 @@ import type {
   PatientPermissionSet,
   TaskRecord,
   ActivityReactionRecord,
+  AuthSession,
+  PatientRecord,
 } from "@carecircle/shared";
 import {
   buildPatientAccessRecord,
@@ -40,15 +42,26 @@ import {
   getViewerAccess,
   nextId,
   runWithRequestScope,
+  getWorkspace,
   updateFamilyMessage,
   visiblePatient,
 } from "./store";
 import { aiService } from "./services/ai";
 import { AiUnavailableError, limits, takeSlot } from "./services/limits";
+import { PatientAccessError } from "./services/accessError";
 import { AuthError, authService, buildDefaultSettings } from "./services/auth";
 import { documentService } from "./services/documents";
 import { emailService } from "./services/email";
 import { exportService } from "./services/export";
+import {
+  acceptInvite,
+  canAddPatient,
+  createWorkspace,
+  findEmergencyShare,
+  listPatients,
+  openPatient,
+  type Identity,
+} from "./services/patients";
 import { persistenceService } from "./services/persistence";
 import { registerCronJobs } from "./services/cron";
 import { supabaseAdmin } from "./services/supabase";
@@ -110,6 +123,44 @@ const normalizeInviteRole = (value?: string): PatientAccessRecord["accessRole"] 
   if (normalized === "primary_caregiver") return "secondary_caregiver";
   if (normalized === "emergency_contact") return "family_member";
   return normalized;
+};
+
+const inviteAccessLevel = (role: PatientAccessRecord["accessRole"]): PatientAccessRecord["accessLevel"] => {
+  if (role === "doctor") return "clinical_access";
+  return role === "secondary_caregiver" || role === "nurse" ? "can_log" : "can_coordinate";
+};
+
+const sendInviteEmail = (invite: PatientAccessRecord) => {
+  const link = `${env.frontendUrl.replace(/\/+$/, "")}/invite/${encodeURIComponent(invite.inviteToken)}`;
+  // The name of the patient stays out of the email, which could reach the wrong inbox.
+  return emailService.send(
+    invite.email,
+    "You have been invited to CareCircle AI",
+    `<p>You have been invited to join a care team on CareCircle.</p><p><a href="${link}">Accept the invite</a>. It works for 7 days and only with this email address.</p>`,
+  );
+};
+
+const createInvite = async (input: { email: string; name?: string; role?: string }) => {
+  const accessRole = normalizeInviteRole(input.role);
+  const accessLevel = inviteAccessLevel(accessRole);
+  const invite = buildPatientAccessRecord({
+    id: nextId("access"),
+    patientId: getPatient().id,
+    userId: undefined,
+    email: input.email,
+    name: trimmedText(input.name) || input.email.split("@")[0],
+    accessRole,
+    accessLevel,
+    permissions: normalizePatientPermissions(accessRole, accessLevel),
+    invitedBy: getViewer().id,
+    joinStatus: "pending",
+    inviteToken: nextId("invite"),
+    createdAt: new Date().toISOString(),
+  });
+  getState().patientAccess.unshift(invite);
+  await persistenceService.persistPatientAccess(invite);
+  await sendInviteEmail(invite);
+  return invite;
 };
 
 const applyRolePermissionConstraints = (
@@ -263,6 +314,8 @@ const recordAudit = (input: {
     | "access_status_updated"
     | "profile_updated"
     | "patient_updated"
+    | "patient_added"
+    | "patient_opened"
     | "notification_updated"
     | "display_updated"
     | "feedback_submitted"
@@ -297,6 +350,33 @@ const recordAudit = (input: {
   };
   addAuditLog(record);
   void persistenceService.persistAuditLog(record).catch((error) => console.warn("Unable to persist audit log:", error));
+};
+
+/** Sign-in happens before a record is open, so open the person's own one to write the log entry. */
+const recordSignIn = async (session: AuthSession, input: Parameters<typeof recordAudit>[0]) => {
+  const identity: Identity = { viewerId: session.viewer.id, mode: session.mode, token: session.token, expiresAt: session.expiresAt };
+  const snapshot = await openPatient(identity, session.patient.id);
+  runWithRequestScope({ snapshot, viewerId: session.viewer.id, patientId: session.patient.id }, () => recordAudit(input));
+};
+
+/** Tells the patient's family that somebody without access tried to open the record. */
+const recordRefusedPatient = async (identity: Identity, patientId: string) => {
+  if (!takeSlot(`refused:${identity.viewerId}`, 20, 60 * 60 * 1000)) return;
+  const viewer = await authService.loadViewer(identity);
+  const record = {
+    id: nextId("audit"),
+    patientId,
+    userId: identity.viewerId,
+    userName: viewer?.name ?? "Unknown account",
+    action: "access_denied" as const,
+    resourceType: "patient",
+    resourceId: patientId,
+    outcome: "blocked" as const,
+    detail: "Tried to open this record without access.",
+    createdAt: new Date().toISOString(),
+  };
+  if (identity.mode === "demo") getWorkspace(patientId)?.securityAuditLogs.unshift(record);
+  else await persistenceService.persistAuditLog(record);
 };
 
 const recordActivity = (input: Parameters<typeof addActivity>[0]) => {
@@ -663,7 +743,7 @@ export const createServer = () => {
         role: role === "family_member" || role === "doctor" || role === "admin" ? role : "caregiver",
         licenseNumber,
       });
-      recordAudit({
+      await recordSignIn(session, {
         action: "auth_signup",
         resourceType: "account",
         detail: `Created ${role} account for ${email}.`,
@@ -684,7 +764,7 @@ export const createServer = () => {
       }
 
       const session = await authService.login(email, password);
-      recordAudit({
+      await recordSignIn(session, {
         action: "auth_login",
         resourceType: "session",
         detail: `Signed in as ${session.viewer.email}.`,
@@ -721,7 +801,7 @@ export const createServer = () => {
         licenseNumber,
       });
 
-      recordAudit({
+      await recordSignIn(session, {
         action: "auth_login",
         resourceType: "session",
         detail: `Signed in with Google as ${session.viewer.email}.`,
@@ -761,26 +841,27 @@ export const createServer = () => {
   );
 
   app.get("/api/auth/session", asyncHandler(async (request, response) => {
-    const session = await authService.resolveSessionFromToken(
-      getBearerToken(request),
-      getRequestedPatientId(request),
-    );
-    if (!session) {
+    const identity = await authService.identify(getBearerToken(request));
+    if (!identity) {
       response.status(401).json({ message: "Please sign in to continue." });
       return;
     }
 
-    response.json({ session });
+    response.json({ session: await authService.openSession(identity, getRequestedPatientId(request)) });
   }));
 
-  app.post("/api/auth/logout", (_request, response) => {
-    recordAudit({
-      action: "auth_logout",
-      resourceType: "session",
-      detail: "Signed out of CareCircle.",
-    });
+  app.post("/api/auth/logout", asyncHandler(async (request, response) => {
+    const identity = await authService.identify(getBearerToken(request)).catch(() => null);
+    if (identity) {
+      await authService
+        .openSession(identity)
+        .then((session) =>
+          recordSignIn(session, { action: "auth_logout", resourceType: "session", detail: "Signed out of CareCircle." }),
+        )
+        .catch((error) => console.warn("Unable to record sign-out:", error));
+    }
     response.status(204).end();
-  });
+  }));
 
   app.use(asyncHandler(async (request, response, next) => {
     if (!request.path.startsWith("/api") || publicApiPaths.has(request.path) || request.path.startsWith("/api/public/")) {
@@ -789,35 +870,118 @@ export const createServer = () => {
     }
 
     const requestedPatientId = getRequestedPatientId(request);
-    const session = await authService.resolveSessionFromToken(getBearerToken(request), requestedPatientId);
-    if (!session) {
+    const identity = await authService.identify(getBearerToken(request));
+    if (!identity) {
       response.status(401).json({ message: "Please sign in to continue." });
       return;
     }
+    response.locals.identity = identity;
 
-    response.locals.session = session;
-    const activePatientId = requestedPatientId || session.patient.id;
-    const scopedSnapshot =
-      session.mode === "supabase"
-        ? await persistenceService.loadRequestSnapshot(session.viewer.id, activePatientId)
-        : undefined;
+    // These routes are about the account, not one patient. They check access themselves.
+    if (request.path === "/api/patients" || /^\/api\/family\/invite\/[^/]+\/accept$/.test(request.path)) {
+      next();
+      return;
+    }
+
+    // Everything below works on one patient, and only if this person has active access right now.
+    let snapshot;
+    try {
+      snapshot = await openPatient(identity, requestedPatientId);
+    } catch (error) {
+      if (error instanceof PatientAccessError && requestedPatientId) {
+        await recordRefusedPatient(identity, requestedPatientId).catch((reason) =>
+          console.warn("Unable to record a refused request:", reason),
+        );
+      }
+      throw error;
+    }
+    if (!requestedPatientId && request.method !== "GET" && (await listPatients(identity)).length > 1) {
+      response.status(409).json({ code: "choose_patient", message: "Please choose which patient this is for." });
+      return;
+    }
 
     runWithRequestScope(
-      {
-        snapshot: scopedSnapshot,
-        viewerId: session.viewer.id,
-        patientId: activePatientId,
-      },
+      { snapshot, viewerId: identity.viewerId, patientId: snapshot.patients[0].id },
       next,
     );
   }));
 
-  app.get("/api/bootstrap", asyncHandler(async (_request, response) => {
+  const sendOpenRecord = async (response: express.Response) => {
     await persistenceService.hydrateDocumentsForPatient(getPatient().id);
     response.json({
       ...getBootstrapPayload(),
+      patients: await listPatients(response.locals.identity as Identity),
       appConfig: buildAppConfig(),
     });
+  };
+
+  app.get("/api/bootstrap", asyncHandler(async (_request, response) => {
+    await sendOpenRecord(response);
+  }));
+
+  app.get("/api/patients", asyncHandler(async (_request, response) => {
+    response.json({ patients: await listPatients(response.locals.identity as Identity) });
+  }));
+
+  app.post("/api/patients", asyncHandler(async (request, response) => {
+    const identity = response.locals.identity as Identity;
+    const viewer = (await authService.loadViewer(identity))!;
+    if (viewer.role === "doctor") {
+      sendForbidden(response, "Please ask the family to invite you to their patient's care team.");
+      return;
+    }
+
+    const name = trimmedText(request.body?.name);
+    const dateOfBirth = trimmedText(request.body?.dateOfBirth);
+    const today = new Date().toISOString().slice(0, 10);
+    const isDate = /^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth) && !Number.isNaN(Date.parse(dateOfBirth));
+    if (!hasText(name) || name.length > 120 || !isDate || dateOfBirth > today) {
+      sendValidationError(response, "Please enter the patient's name and a valid date of birth.");
+      return;
+    }
+    if (!(await canAddPatient(identity))) {
+      sendValidationError(response, "You have reached the limit of 10 patients on one account.");
+      return;
+    }
+
+    const now = new Date().toISOString();
+    const patient: PatientRecord = {
+      id: nextId("patient"),
+      userId: viewer.id,
+      name,
+      preferredName: trimmedText(request.body?.preferredName) || undefined,
+      dateOfBirth,
+      primaryDiagnosis: trimmedText(request.body?.primaryDiagnosis) || "Not added yet",
+      secondaryConditions: [],
+      primaryDoctorName: trimmedText(request.body?.primaryDoctorName),
+      primaryDoctorPhone: "",
+      hospitalPreference: "",
+      insuranceProvider: "",
+      insuranceId: "",
+      bloodType: "",
+      allergies: [],
+      mobilityLevel: "",
+      createdAt: now,
+      updatedAt: now,
+    };
+    await createWorkspace(viewer, patient, { accessRole: "primary_caregiver", accessLevel: "full_access" }, identity.mode);
+    const snapshot = await openPatient(identity, patient.id);
+    runWithRequestScope({ snapshot, viewerId: viewer.id, patientId: patient.id }, () =>
+      recordAudit({ action: "patient_added", resourceType: "patient", resourceId: patient.id, detail: "Added a patient." }),
+    );
+    response.status(201).json({
+      patient: { id: patient.id, name: patient.preferredName ?? patient.name, accessRole: "primary_caregiver" },
+    });
+  }));
+
+  app.post("/api/patients/open", asyncHandler(async (_request, response) => {
+    recordAudit({
+      action: "patient_opened",
+      resourceType: "patient",
+      resourceId: getPatient().id,
+      detail: "Opened this patient's record.",
+    });
+    await sendOpenRecord(response);
   }));
 
   app.get("/api/config", (_request, response) => {
@@ -910,25 +1074,8 @@ export const createServer = () => {
         await persistenceService.persistMedication(added);
       }
 
-      if (familyInvite?.email) {
-        const inviteRole = normalizeInviteRole(familyInvite.role);
-        state.patientAccess.push(buildPatientAccessRecord({
-          id: nextId("access"),
-          patientId: getPatient().id,
-          userId: undefined,
-          email: familyInvite.email,
-          name: familyInvite.name ?? familyInvite.email.split("@")[0],
-          accessRole: inviteRole,
-          accessLevel: inviteRole === "secondary_caregiver" ? "can_log" : "can_coordinate",
-          permissions: normalizePatientPermissions(
-            inviteRole,
-            inviteRole === "secondary_caregiver" ? "can_log" : "can_coordinate",
-          ),
-          invitedBy: getViewer().id,
-          joinStatus: "pending",
-          inviteToken: nextId("invite"),
-          createdAt: new Date().toISOString(),
-        }));
+      if (familyInvite && emailPattern.test(trimmedText(familyInvite.email))) {
+        await createInvite({ ...familyInvite, email: trimmedText(familyInvite.email) });
       }
 
       response.status(201).json(getBootstrapPayload());
@@ -1597,14 +1744,8 @@ export const createServer = () => {
     if (!requireCapability(response, "manage_family", "You do not have permission to invite family members.")) return;
     const body = request.body as { name?: string; email: string; relationship?: string; role?: FamilyMemberRecord["role"] };
     const email = trimmedText(body.email);
-    if (!hasText(email)) {
-      sendValidationError(response, "Please enter an email address before sending an invite.");
-      return;
-    }
-
-    const accessRole = normalizeInviteRole(body.role);
-    if (accessRole === "doctor") {
-      sendValidationError(response, "Please invite doctors through the clinical access workflow.");
+    if (!emailPattern.test(email)) {
+      sendValidationError(response, "Please enter a valid email address before sending an invite.");
       return;
     }
 
@@ -1619,23 +1760,7 @@ export const createServer = () => {
       return;
     }
 
-    const accessLevel = accessRole === "secondary_caregiver" ? "can_log" : "can_coordinate";
-    const invite = buildPatientAccessRecord({
-      id: nextId("access"),
-      patientId: getPatient().id,
-      userId: undefined,
-      email,
-      name: trimmedText(body.name) || email.split("@")[0],
-      accessRole,
-      accessLevel,
-      permissions: normalizePatientPermissions(accessRole, accessLevel),
-      invitedBy: getViewer().id,
-      joinStatus: "pending",
-      inviteToken: nextId("invite"),
-      createdAt: new Date().toISOString(),
-    });
-    state.patientAccess.unshift(invite);
-    await persistenceService.persistPatientAccess(invite);
+    const invite = await createInvite(body);
     recordActivity({
       userId: getViewer().id,
       type: "invite_sent",
@@ -1648,42 +1773,23 @@ export const createServer = () => {
       resourceId: invite.id,
       detail: `Invited ${invite.email}`,
     });
-    await emailService.send(invite.email, "You have been invited to CareCircle AI", `<p>${getViewer().name} invited you to help care for ${getPatient().name}.</p>`);
     response.status(201).json({ invite, familyMembers: buildFamilyRoster() });
   }));
 
   app.post("/api/family/invite/:token/accept", asyncHandler(async (request, response) => {
-    const invite = state.patientAccess.find((record) => record.inviteToken === request.params.token);
-    if (!invite) {
-      response.status(404).json({ message: "Invite not found." });
-      return;
-    }
-
-    const viewer = getViewer();
-    if (invite.email.toLowerCase() !== viewer.email.toLowerCase()) {
-      response.status(403).json({ message: "Please sign in with the invited email address to accept this invite." });
-      return;
-    }
-
-    if (invite.joinStatus === "active" && invite.userId === viewer.id) {
-      response.json({ invite, familyMembers: buildFamilyRoster() });
-      return;
-    }
-
-    invite.joinStatus = "active";
-    invite.userId = viewer.id;
-    invite.name = viewer.name;
-    invite.email = viewer.email;
-    invite.lastActive = new Date().toISOString();
-    invite.acceptedAt = new Date().toISOString();
-    await persistenceService.persistPatientAccess(invite);
-    recordAudit({
-      action: "invite_accepted",
-      resourceType: "family_member",
-      resourceId: invite.id,
-      detail: `Accepted invite for ${invite.email}`,
-    });
-    response.json({ invite, familyMembers: buildFamilyRoster() });
+    const identity = response.locals.identity as Identity;
+    const viewer = (await authService.loadViewer(identity))!;
+    const invite = await acceptInvite(identity, viewer, String(request.params.token));
+    const snapshot = await openPatient(identity, invite.patientId);
+    runWithRequestScope({ snapshot, viewerId: viewer.id, patientId: invite.patientId }, () =>
+      recordAudit({
+        action: "invite_accepted",
+        resourceType: "family_member",
+        resourceId: invite.id,
+        detail: `Accepted invite for ${invite.email}`,
+      }),
+    );
+    response.json({ invite: { patientId: invite.patientId, accessRole: invite.accessRole } });
   }));
 
   app.post("/api/family/invite/:id/resend", asyncHandler(async (request, response) => {
@@ -1704,7 +1810,7 @@ export const createServer = () => {
       resourceId: invite.id,
       detail: `Resent invite to ${invite.email}`,
     });
-    await emailService.send(invite.email, "Your CareCircle invite was resent", `<p>${getViewer().name} resent your invite to help care for ${getPatient().name}.</p>`);
+    await sendInviteEmail(invite);
     response.json({ invite });
   }));
 
@@ -1736,6 +1842,10 @@ export const createServer = () => {
     );
     if (!member) {
       response.status(404).json({ message: "Family member not found." });
+      return;
+    }
+    if (member.userId === getPatient().userId || member.userId === getViewer().id) {
+      sendForbidden(response, "The primary caregiver cannot be removed from the record.");
       return;
     }
 
@@ -1797,7 +1907,7 @@ export const createServer = () => {
       isPinned: false,
     };
     addFamilyMessage(message);
-    await persistenceService.persistFamilyMessage(message, "family_thread");
+    await persistenceService.persistFamilyMessage(message);
     recordActivity({
       userId: getViewer().id,
       type: "message_sent",
@@ -1823,7 +1933,7 @@ export const createServer = () => {
       return;
     }
 
-    await persistenceService.persistFamilyMessage(message, "family_thread");
+    await persistenceService.persistFamilyMessage(message);
     response.json({ message });
   }));
 
@@ -2054,14 +2164,14 @@ export const createServer = () => {
     response.send(buffer);
   });
 
-  app.get("/api/public/emergency/:shareToken", (request, response) => {
-    const protocol = state.emergencyProtocols.find((item) => item.shareToken === request.params.shareToken);
-    if (!protocol) {
+  app.get("/api/public/emergency/:shareToken", asyncHandler(async (request, response) => {
+    const shared = await findEmergencyShare(String(request.params.shareToken));
+    if (!shared) {
       response.status(404).json({ message: "Share link not found." });
       return;
     }
-    response.json({ protocol, patient: getPatient() });
-  });
+    response.json(shared);
+  }));
 
   app.get("/api/care-chat/sessions", (_request, response) => {
     if (!requireCapability(response, "view_dashboard", "You do not have access to CareCircle AI chat.")) return;
@@ -2352,10 +2462,13 @@ export const createServer = () => {
       });
     }
 
+    // Restoring someone who never accepted makes the invite pending again. Only accepting it gives access.
     const nextJoinStatus =
-      request.body?.joinStatus === "active" || request.body?.joinStatus === "revoked"
-        ? request.body.joinStatus
-        : undefined;
+      request.body?.joinStatus === "revoked"
+        ? "revoked"
+        : request.body?.joinStatus === "active"
+          ? accessRecord.userId ? "active" : "pending"
+          : undefined;
     const permissionsChanged = Object.keys(permissionPatch).length > 0;
     const statusChanged = typeof nextJoinStatus === "string" && nextJoinStatus !== accessRecord.joinStatus;
 
@@ -2549,6 +2662,11 @@ export const createServer = () => {
   app.use((error: Error, _request: express.Request, response: express.Response, _next: express.NextFunction) => {
     if (error instanceof AuthError) {
       response.status(error.status).json({ message: error.message });
+      return;
+    }
+
+    if (error instanceof PatientAccessError) {
+      response.status(error.status).json({ code: error.code, message: error.message });
       return;
     }
     console.error(error);

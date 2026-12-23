@@ -1,7 +1,7 @@
 import { buildDemoSnapshot, demoAccounts, demoPassword } from "@carecircle/shared";
 import type { UserRecord } from "@carecircle/shared";
 import { featureFlags } from "../env";
-import { persistenceService } from "./persistence";
+import { familyThreadId, persistenceService } from "./persistence";
 import { supabaseAdmin } from "./supabase";
 
 const upsertDemoRow = async (table: string, row: Record<string, unknown>, onConflict = "id") => {
@@ -155,9 +155,9 @@ export const initializeSupabaseDemoSeed = async () => {
     [
       ...snapshot.chatSessions,
       {
-        id: "family_thread",
+        id: familyThreadId(snapshot.patients[0].id),
         patientId: snapshot.patients[0].id,
-        userId: snapshot.users[0].id,
+        userId: snapshot.patients[0].userId,
         title: "Family Hub",
         createdAt: snapshot.familyMessages[0]?.createdAt ?? new Date().toISOString(),
         updatedAt: snapshot.familyMessages.at(-1)?.createdAt ?? new Date().toISOString(),
@@ -189,6 +189,6 @@ export const initializeSupabaseDemoSeed = async () => {
   );
 
   await Promise.all(
-    snapshot.familyMessages.map((record) => persistenceService.persistFamilyMessage(record, "family_thread")),
+    snapshot.familyMessages.map((record) => persistenceService.persistFamilyMessage(record)),
   );
 };

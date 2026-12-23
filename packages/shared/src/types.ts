@@ -114,6 +114,8 @@ export type AuditActionType =
   | "access_status_updated"
   | "profile_updated"
   | "patient_updated"
+  | "patient_added"
+  | "patient_opened"
   | "notification_updated"
   | "display_updated"
   | "feedback_submitted"
@@ -493,6 +495,13 @@ export interface PendingEmailUpdateRecord {
   confirmedAt?: string;
 }
 
+/** The little a person sees in their list of patients. Health details stay inside the opened record. */
+export interface PatientSummary {
+  id: string;
+  name: string;
+  accessRole: PatientAccessRole;
+}
+
 export interface AuthSession {
   token: string;
   viewer: UserRecord;
@@ -545,6 +554,8 @@ export interface AppSnapshot {
 
 export interface BootstrapPayload {
   viewer: UserRecord;
+  /** Every patient this person may open. */
+  patients?: PatientSummary[];
   patient: PatientRecord;
   viewerAccess: PatientAccessRecord | null;
   patientAccess: PatientAccessRecord[];

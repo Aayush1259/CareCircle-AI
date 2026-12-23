@@ -1,30 +1,21 @@
 import cron from "node-cron";
 import { aiService } from "./ai";
 import { emailService } from "./email";
-import { getPatient, getState, getViewer } from "../store";
+import { featureFlags } from "../env";
+import { getViewerById, listWorkspaces } from "../store";
 
 export const registerCronJobs = () => {
-  cron.schedule("0 8 * * *", async () => {
-    const state = getState();
-    const patient = getPatient();
-    const viewer = getViewer();
-    const briefing = await aiService.dailyBriefing(
-      patient,
-      state.medications,
-      state.appointments,
-      state.careJournal.slice(0, 5),
-      state.tasks,
-    );
-    console.info("Daily briefing generated", briefing);
-    if (viewer.notificationPreferences.weeklySummary) {
-      console.info("Medication reminder sweep complete");
-    }
-  });
-
   cron.schedule("0 18 * * 0", async () => {
-    const patient = getPatient();
-    const viewer = getViewer();
-    const summary = await aiService.weeklySummary(patient);
-    await emailService.send(viewer.email, `Weekly care summary for ${patient.preferredName ?? patient.name}`, `<p>${summary}</p>`);
+    if (!featureFlags.smtpEnabled) return;
+    for (const { patients: [patient] } of listWorkspaces()) {
+      const caregiver = getViewerById(patient.userId);
+      if (!caregiver?.notificationPreferences.weeklySummary) continue;
+      try {
+        const summary = await aiService.weeklySummary(patient);
+        await emailService.send(caregiver.email, `Weekly care summary for ${patient.preferredName ?? patient.name}`, `<p>${summary}</p>`);
+      } catch (error) {
+        console.error("Weekly summary was not sent:", error instanceof Error ? error.message : "unknown error");
+      }
+    }
   });
 };

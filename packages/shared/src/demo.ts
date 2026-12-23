@@ -870,3 +870,35 @@ export const buildDemoSnapshot = (): AppSnapshot => {
     activePatientId: patient.id,
   };
 };
+
+/** A new record with nothing in it yet. Accounts are shared between records; everything else belongs to one patient. */
+export const buildPatientWorkspace = (input: {
+  users: UserRecord[];
+  settings: AppSettingsRecord[];
+  patient: PatientRecord;
+  patientAccess: PatientAccessRecord[];
+}): AppSnapshot => ({
+  users: input.users,
+  settings: input.settings,
+  patients: [input.patient],
+  patientAccess: input.patientAccess,
+  medications: [],
+  medicationLogs: [],
+  careJournal: [],
+  documents: [],
+  appointments: [],
+  familyMembers: [],
+  familyMessages: [],
+  tasks: [],
+  emergencyProtocols: [],
+  healthVitals: [],
+  aiInsights: [],
+  notifications: [],
+  chatSessions: [],
+  chatMessages: [],
+  activityEvents: [],
+  activityReactions: [],
+  securityAuditLogs: [],
+  activeUserId: input.patient.userId,
+  activePatientId: input.patient.id,
+});

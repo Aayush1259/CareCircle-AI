@@ -1,6 +1,7 @@
 import {
   buildFamilyMemberFromAccessRecord,
-  buildDemoSnapshot,
+  buildPatientWorkspace,
+  inviteExpiresAt,
   buildPatientAccessRecord,
   derivePatientAccessLevel,
   normalizePatientAccessRole,
@@ -33,6 +34,7 @@ import {
   type UserRole,
 } from "@carecircle/shared";
 import { env } from "../env";
+import { PatientAccessError } from "./accessError";
 import { supabaseAdmin } from "./supabase";
 
 const defaultNotificationPreferences = (): NotificationPreferences => ({
@@ -465,7 +467,107 @@ const redactFamilyVital = (record: HealthVitalsRecord): HealthVitalsRecord => ({
   painLevel: undefined,
 });
 
+const mapAccess = (row: Record<string, unknown>, member?: UserRecord, fallbackInviter = ""): PatientAccessRecord => {
+  const role = normalizePatientAccessRole(str(row.member_role, "family_member"));
+  const level = derivePatientAccessLevel(role, mapPermissions(role, "view_only", row.permissions));
+  const joinStatus = str(row.join_status, "pending");
+  return buildPatientAccessRecord({
+    id: str(row.id),
+    patientId: str(row.patient_id),
+    userId: opt(row.user_id),
+    email: member?.email ?? str(row.invite_email ?? row.email),
+    name: member?.name ?? str(row.invite_email ?? row.email),
+    accessRole: role,
+    accessLevel: level,
+    permissions: mapPermissions(role, level, row.permissions),
+    invitedBy: str(row.invited_by ?? fallbackInviter),
+    joinStatus: joinStatus === "active" || joinStatus === "pending" ? joinStatus : "revoked",
+    inviteToken: str(row.invite_token),
+    createdAt: str(row.created_at, new Date().toISOString()),
+    updatedAt: opt(row.updated_at),
+    acceptedAt: opt(row.joined_at),
+    lastActive: member?.lastLogin ?? opt(row.updated_at),
+  });
+};
+
+/** Older messages share one thread id across patients. New ones get a thread per patient. */
+const oldFamilyThreadId = "family_thread";
+export const familyThreadId = (patientId: string) => `family_${patientId}`;
+
 export const persistenceService = {
+  async loadUserById(id: string) {
+    if (!supabaseAdmin) return null;
+    const { data, error } = await supabaseAdmin.from("users").select("*").eq("id", id).maybeSingle();
+    if (error) throw new Error(`Unable to load user profile: ${error.message}`);
+    return data ? mapUser(data) : null;
+  },
+
+  /** Patients this person owns or has active access to right now. */
+  async loadPatientsFor(viewerId: string): Promise<Array<{ patient: PatientRecord; accessRole: PatientAccessRecord["accessRole"] }>> {
+    if (!supabaseAdmin) return [];
+    const [owned, access] = await Promise.all([
+      supabaseAdmin.from("patients").select("*").eq("owner_id", viewerId),
+      supabaseAdmin.from("patient_access").select("patient_id, member_role").eq("user_id", viewerId).eq("join_status", "active"),
+    ]);
+    if (owned.error) throw new Error(`Unable to load owned patients: ${owned.error.message}`);
+    if (access.error) throw new Error(`Unable to load patient access: ${access.error.message}`);
+
+    const ownedPatients = (owned.data ?? []).map((row) => mapPatient(row));
+    const roles = new Map((access.data ?? []).map((row) => [str(row.patient_id), normalizePatientAccessRole(str(row.member_role))]));
+    const sharedIds = [...roles.keys()].filter((id) => !ownedPatients.some((patient) => patient.id === id));
+    const shared = sharedIds.length
+      ? await supabaseAdmin.from("patients").select("*").in("id", sharedIds)
+      : { data: [], error: null };
+    if (shared.error) throw new Error(`Unable to load shared patients: ${shared.error.message}`);
+
+    return [
+      ...ownedPatients.map((patient) => ({ patient, accessRole: roles.get(patient.id) ?? ("primary_caregiver" as const) })),
+      ...(shared.data ?? []).map((row) => mapPatient(row)).map((patient) => ({ patient, accessRole: roles.get(patient.id)! })),
+    ];
+  },
+
+  async loadInvite(token: string) {
+    if (!supabaseAdmin) return null;
+    const { data, error } = await supabaseAdmin.from("patient_access").select("*").eq("invite_token", token).maybeSingle();
+    if (error) throw new Error(`Unable to load the invite: ${error.message}`);
+    return data ? mapAccess(data) : null;
+  },
+
+  /** Changes the row only while it is still pending, so two people cannot use one invite. */
+  async acceptInvite(record: PatientAccessRecord) {
+    if (!supabaseAdmin || !record.userId) return false;
+    const { data: earlier, error: earlierError } = await supabaseAdmin
+      .from("patient_access")
+      .select("id, join_status")
+      .eq("patient_id", record.patientId)
+      .eq("user_id", record.userId)
+      .maybeSingle();
+    if (earlierError) throw new Error(`Unable to check existing access: ${earlierError.message}`);
+    if (earlier?.join_status === "active") {
+      throw new PatientAccessError(409, "You already have access to this patient.", "invite");
+    }
+    if (earlier) await removeById("patient_access", str(earlier.id));
+
+    const { data, error } = await supabaseAdmin
+      .from("patient_access")
+      .update({ user_id: record.userId, join_status: "active", joined_at: record.acceptedAt })
+      .eq("id", record.id)
+      .eq("join_status", "pending")
+      .select("id");
+    if (error) throw new Error(`Unable to accept the invite: ${error.message}`);
+    return (data ?? []).length === 1;
+  },
+
+  async loadEmergencyShare(shareToken: string) {
+    if (!supabaseAdmin) return null;
+    const { data, error } = await supabaseAdmin.from("emergency_protocols").select("*").eq("share_token", shareToken).maybeSingle();
+    if (error) throw new Error(`Unable to load the emergency link: ${error.message}`);
+    if (!data) return null;
+    const patient = await supabaseAdmin.from("patients").select("*").eq("id", str(data.patient_id)).maybeSingle();
+    if (patient.error) throw new Error(`Unable to load the emergency link: ${patient.error.message}`);
+    return patient.data ? { protocol: mapEmergencyProtocol(data), patient: mapPatient(patient.data) } : null;
+  },
+
   async loadUserByAuthIdentity(authUserId: string | null | undefined, email: string) {
     if (!supabaseAdmin) return null;
     if (authUserId) {
@@ -493,42 +595,23 @@ export const persistenceService = {
     });
   },
 
-  async loadRequestSnapshot(viewerId: string, requestedPatientId?: string | null): Promise<AppSnapshot> {
-    const snapshot = buildDemoSnapshot();
-    if (!supabaseAdmin) {
-      snapshot.activeUserId = viewerId;
-      if (requestedPatientId) snapshot.activePatientId = requestedPatientId;
-      return snapshot;
-    }
+  /** Loads one patient for one person. It refuses if access is not active and never picks another patient. */
+  async loadRequestSnapshot(viewerId: string, patientId: string): Promise<AppSnapshot> {
+    if (!supabaseAdmin) throw new Error("The database is not configured.");
 
-    const [{ data: viewerRow, error: viewerError }, { data: ownedRows, error: ownedError }, { data: sharedAccessRows, error: sharedError }] =
-      await Promise.all([
-        supabaseAdmin.from("users").select("*").eq("id", viewerId).maybeSingle(),
-        supabaseAdmin.from("patients").select("*").eq("owner_id", viewerId),
-        supabaseAdmin.from("patient_access").select("*").eq("user_id", viewerId).eq("join_status", "active"),
-      ]);
+    const [viewerResult, patientResult, ownAccessResult] = await Promise.all([
+      supabaseAdmin.from("users").select("*").eq("id", viewerId).maybeSingle(),
+      supabaseAdmin.from("patients").select("*").eq("id", patientId).maybeSingle(),
+      supabaseAdmin.from("patient_access").select("*").eq("patient_id", patientId).eq("user_id", viewerId).eq("join_status", "active").maybeSingle(),
+    ]);
+    if (viewerResult.error) throw new Error(`Unable to load viewer: ${viewerResult.error.message}`);
+    if (patientResult.error) throw new Error(`Unable to load the patient: ${patientResult.error.message}`);
+    if (ownAccessResult.error) throw new Error(`Unable to load patient access: ${ownAccessResult.error.message}`);
+    if (!viewerResult.data) throw new Error("Signed-in user profile could not be found.");
 
-    if (viewerError) throw new Error(`Unable to load viewer: ${viewerError.message}`);
-    if (!viewerRow) throw new Error("Signed-in user profile could not be found.");
-    if (ownedError) throw new Error(`Unable to load owned patients: ${ownedError.message}`);
-    if (sharedError) throw new Error(`Unable to load patient access: ${sharedError.message}`);
-
-    const viewer = mapUser(viewerRow);
-    const ownedPatients = (ownedRows ?? []).map((row) => mapPatient(row));
-    const sharedIds = Array.from(new Set((sharedAccessRows ?? []).map((row) => str(row.patient_id))));
-    const extraIds = sharedIds.filter((id) => !ownedPatients.some((patient) => patient.id === id));
-    const sharedPatients = extraIds.length
-      ? await (async () => {
-          const { data, error } = await supabaseAdmin.from("patients").select("*").in("id", extraIds);
-          if (error) throw new Error(`Unable to load shared patients: ${error.message}`);
-          return (data ?? []).map((row) => mapPatient(row));
-        })()
-      : [];
-    const patients = [...ownedPatients, ...sharedPatients];
-    const patient =
-      patients.find((item) => item.id === requestedPatientId) ??
-      patients[0];
-    if (!patient) throw new Error("This account does not have access to any patients yet.");
+    const viewer = mapUser(viewerResult.data);
+    const patient = patientResult.data ? mapPatient(patientResult.data) : null;
+    if (!patient || (!ownAccessResult.data && patient.userId !== viewerId)) throw new PatientAccessError();
 
     const [
       accessResult,
@@ -540,7 +623,6 @@ export const persistenceService = {
       taskResult,
       vitalResult,
       activityResult,
-      reactionResult,
       settingsResult,
       auditResult,
       emergencyResult,
@@ -558,9 +640,8 @@ export const persistenceService = {
       supabaseAdmin.from("tasks").select("*").eq("patient_id", patient.id).order("created_at", { ascending: false }),
       supabaseAdmin.from("health_vitals").select("*").eq("patient_id", patient.id).order("date", { ascending: false }),
       supabaseAdmin.from("activity_events").select("*").eq("patient_id", patient.id).order("created_at", { ascending: false }),
-      supabaseAdmin.from("activity_reactions").select("*").order("created_at", { ascending: false }),
       supabaseAdmin.from("app_settings").select("*").eq("user_id", viewerId).maybeSingle(),
-      supabaseAdmin.from("audit_log").select("*").or(`patient_id.eq.${patient.id},actor_id.eq.${viewerId}`).order("created_at", { ascending: false }).limit(25),
+      supabaseAdmin.from("audit_log").select("*").eq("patient_id", patient.id).order("created_at", { ascending: false }).limit(25),
       supabaseAdmin.from("emergency_protocols").select("*").eq("patient_id", patient.id).order("last_updated", { ascending: false }),
       supabaseAdmin.from("ai_insights").select("*").eq("patient_id", patient.id).order("generated_at", { ascending: false }),
       supabaseAdmin.from("notifications").select("*").eq("patient_id", patient.id).eq("user_id", viewerId).order("created_at", { ascending: false }),
@@ -578,7 +659,6 @@ export const persistenceService = {
       taskResult,
       vitalResult,
       activityResult,
-      reactionResult,
       auditResult,
       emergencyResult,
       insightResult,
@@ -588,6 +668,11 @@ export const persistenceService = {
     ].find((result) => result.error);
     if (failures?.error) throw new Error(failures.error.message);
     if (settingsResult.error) throw new Error(settingsResult.error.message);
+    const eventIds = (activityResult.data ?? []).slice(0, 200).map((row) => str(row.id));
+    const reactionResult = eventIds.length
+      ? await supabaseAdmin.from("activity_reactions").select("*").in("event_id", eventIds).order("created_at", { ascending: false })
+      : { data: [], error: null };
+    if (reactionResult.error) throw new Error(reactionResult.error.message);
 
     const rawAccessRows = accessResult.data ?? [];
     const rosterUserIds = Array.from(
@@ -603,64 +688,32 @@ export const persistenceService = {
       });
     }
 
-    const viewerAccessRow = rawAccessRows.find((row) => str(row.user_id) === viewerId);
-    const viewerRole = str(viewerAccessRow?.member_role ?? (patient.userId === viewerId ? "primary_caregiver" : "family_member"));
-    const viewerLevel = derivePatientAccessLevel(viewerRole, mapPermissions(viewerRole, "view_only", viewerAccessRow?.permissions));
-    const patientAccess = rawAccessRows.map((row) => {
-      const role = str(row.member_role, "family_member");
-      const memberUser = rosterUsersById.get(opt(row.user_id) ?? "");
-      const level = derivePatientAccessLevel(role, mapPermissions(role, "view_only", row.permissions));
-      const joinStatusValue = str(row.join_status, "pending");
-      return buildPatientAccessRecord({
-        id: str(row.id),
-        patientId: str(row.patient_id),
-        userId: opt(row.user_id),
-        email: memberUser?.email ?? str(row.invite_email ?? row.email),
-        name: memberUser?.name ?? str(row.invite_email ?? row.email),
-        accessRole: normalizePatientAccessRole(role),
-        accessLevel: level,
-        permissions: mapPermissions(role, level, row.permissions),
-        invitedBy: str(row.invited_by ?? patient.userId),
-        joinStatus:
-          joinStatusValue === "active"
-            ? "active"
-            : joinStatusValue === "pending"
-              ? "pending"
-              : "revoked",
-        inviteToken: str(row.invite_token),
-        createdAt: str(row.created_at, new Date().toISOString()),
-        updatedAt: opt(row.updated_at),
-        acceptedAt: opt(row.joined_at),
-        lastActive: memberUser?.lastLogin ?? opt(row.updated_at),
-      });
-    });
-    const viewerAccess =
-      patientAccess.find((record) => record.userId === viewerId) ??
-      buildPatientAccessRecord({
+    const patientAccess = rawAccessRows.map((row) =>
+      mapAccess(row, rosterUsersById.get(opt(row.user_id) ?? ""), patient.userId),
+    );
+    let viewerAccess = patientAccess.find((record) => record.userId === viewerId && record.joinStatus === "active");
+    if (!viewerAccess) {
+      if (patient.userId !== viewerId) throw new PatientAccessError();
+      viewerAccess = buildPatientAccessRecord({
         id: `access_${viewerId}_${patient.id}`,
         patientId: patient.id,
         userId: viewerId,
         email: viewer.email,
         name: viewer.name,
-        accessRole: patient.userId === viewerId ? "primary_caregiver" : normalizePatientAccessRole(viewerRole),
-        accessLevel: patient.userId === viewerId ? "full_access" : viewerLevel,
-        permissions:
-          patient.userId === viewerId
-            ? normalizePatientPermissions("primary_caregiver", "full_access")
-            : mapPermissions(viewerRole, viewerLevel, viewerAccessRow?.permissions),
-        invitedBy: patient.userId,
+        accessRole: "primary_caregiver",
+        accessLevel: "full_access",
+        invitedBy: viewerId,
         joinStatus: "active",
-        inviteToken: `access_${viewerId}`,
+        inviteToken: "",
         createdAt: patient.createdAt,
       });
+      patientAccess.unshift(viewerAccess);
+    }
 
+    const snapshot = buildPatientWorkspace({ users: [], settings: [], patient, patientAccess });
     snapshot.activeUserId = viewer.id;
     snapshot.activePatientId = patient.id;
     snapshot.users = rosterUsersById.size ? Array.from(rosterUsersById.values()) : [viewer];
-    snapshot.patients = [
-      viewerAccess.permissions.canViewInsurance ? patient : { ...patient, insuranceProvider: "", insuranceId: "" },
-    ];
-    snapshot.patientAccess = patientAccess.length ? patientAccess : [viewerAccess];
     snapshot.medications = viewerAccess.permissions.canViewMedications
       ? ((medicationResult.data ?? []).map((row) => mapMedication(row)).map((item) =>
           viewerAccess.accessRole === "family_member" ? redactFamilyMedication(item) : item,
@@ -749,12 +802,15 @@ export const persistenceService = {
 
     const chatSessions = (sessionResult.data ?? []).map((row) => mapChatSession(row));
     const chatMessages = (messageResult.data ?? []).map((row) => mapChatMessage(row));
-    const familySession = chatSessions.find((record) => record.title === "Family Hub");
-    const familySessionId = familySession?.id ?? "";
+    const familySessionIds = new Set([
+      oldFamilyThreadId,
+      familyThreadId(patient.id),
+      ...chatSessions.filter((record) => record.title === "Family Hub").map((record) => record.id),
+    ]);
     snapshot.familyMessages =
       viewerAccess.permissions.canViewFamily && viewerAccess.accessRole !== "doctor"
         ? (messageResult.data ?? [])
-            .filter((row) => str(row.session_id) === familySessionId && str(row.role, "user") === "user")
+            .filter((row) => familySessionIds.has(str(row.session_id)) && str(row.role, "user") === "user")
             .map((row) => {
               const messageUserId = str(row.user_id);
               const messageUser = rosterUsersById.get(messageUserId);
@@ -777,12 +833,10 @@ export const persistenceService = {
       ? (insightResult.data ?? []).map((row) => mapInsight(row))
       : [];
     snapshot.notifications = (notificationResult.data ?? []).map((row) => mapNotification(row));
-    snapshot.chatSessions =
-      viewerAccess.permissions.canViewAiInsights && viewerAccess.accessRole !== "doctor"
-        ? chatSessions.filter((record) => record.id !== familySessionId && record.userId === viewer.id)
-        : viewerAccess.permissions.canViewAiInsights
-          ? chatSessions.filter((record) => record.id !== familySessionId)
-          : [];
+    // Assistant chats are private to the person who wrote them.
+    snapshot.chatSessions = chatSessions.filter(
+      (record) => !familySessionIds.has(record.id) && record.userId === viewer.id,
+    );
     const visibleChatSessionIds = new Set(snapshot.chatSessions.map((record) => record.id));
     snapshot.chatMessages = snapshot.chatSessions.length
       ? chatMessages.filter((record) => visibleChatSessionIds.has(record.sessionId))
@@ -827,6 +881,7 @@ export const persistenceService = {
       },
       invite_email: record.email,
       invite_token: record.inviteToken,
+      invite_expires_at: inviteExpiresAt(record),
       invited_by: record.invitedBy,
       join_status: record.joinStatus === "revoked" ? "removed" : record.joinStatus,
       joined_at: record.acceptedAt ?? null,
@@ -1029,7 +1084,8 @@ export const persistenceService = {
     await removeById("tasks", id);
   },
 
-  async persistFamilyMessage(record: FamilyMessageRecord, sessionId: string) {
+  async persistFamilyMessage(record: FamilyMessageRecord) {
+    const sessionId = familyThreadId(record.patientId);
     await upsert("chat_sessions", {
       id: sessionId,
       patient_id: record.patientId,

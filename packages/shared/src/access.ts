@@ -378,6 +378,12 @@ export const buildPatientAccessRecord = (input: {
   };
 };
 
+const inviteLifetimeMs = 7 * 24 * 60 * 60 * 1000;
+
+/** An invite works for seven days from the last time it was sent. */
+export const inviteExpiresAt = (record: Pick<PatientAccessRecord, "createdAt" | "updatedAt">) =>
+  new Date(new Date(record.updatedAt ?? record.createdAt).getTime() + inviteLifetimeMs).toISOString();
+
 export const hasCapability = (
   access: PatientAccessRecord | null | undefined,
   capability: PatientCapability,
