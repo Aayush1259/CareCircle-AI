@@ -521,6 +521,29 @@ export const FamilyPage = () => {
             description="Warm group communication for the family."
           />
           <div className="mt-8 flex-1 flex flex-col min-h-[500px]">
+            {pinnedMessages.length ? (
+              <div className="mb-6 rounded-2xl border border-borderColor bg-white p-4">
+                <button
+                  type="button"
+                  className="flex w-full items-center justify-between text-left"
+                  aria-expanded={!chatCollapsed}
+                  onClick={() => setChatCollapsed((current) => !current)}
+                >
+                  <span className="font-semibold text-textPrimary">Pinned messages ({pinnedMessages.length})</span>
+                  <span className="text-sm font-semibold text-brandDark">{chatCollapsed ? "Show" : "Hide"}</span>
+                </button>
+                {!chatCollapsed ? (
+                  <ul className="mt-3 space-y-2">
+                    {pinnedMessages.map((message) => (
+                      <li key={message.id} className="rounded-2xl bg-slate-50 p-3 text-sm">
+                        <span className="font-semibold text-textPrimary">{message.userName}: </span>
+                        <span className="text-textSecondary">{message.messageText}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            ) : null}
             <div ref={scrollRef} className="flex-1 space-y-6 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-slate-200">
               <AnimatePresence mode="popLayout">
                 {familyMessages.map((message, idx) => {
@@ -543,7 +566,18 @@ export const FamilyPage = () => {
                           <p className="text-sm leading-relaxed whitespace-pre-wrap">{message.messageText}</p>
                           <div className={`mt-2 flex items-center gap-3 text-[9px] font-bold uppercase tracking-widest ${ownMessage ? "text-white/60" : "text-textSecondary"}`}>
                             <span>{formatMessageTime(message.createdAt)}</span>
-                            {message.isPinned && <Pin className="h-3 w-3 fill-current" />}
+                            {canManageFamily ? (
+                              <button
+                                type="button"
+                                className="inline-flex min-h-[28px] items-center gap-1 font-bold uppercase underline-offset-2 hover:underline"
+                                onClick={() => void pinMessage(message.id, !message.isPinned)}
+                              >
+                                <Pin className={`h-3 w-3 ${message.isPinned ? "fill-current" : ""}`} aria-hidden="true" />
+                                {message.isPinned ? "Unpin" : "Pin"}
+                              </button>
+                            ) : message.isPinned ? (
+                              <Pin className="h-3 w-3 fill-current" aria-label="Pinned" />
+                            ) : null}
                           </div>
                         </div>
                       </div>
