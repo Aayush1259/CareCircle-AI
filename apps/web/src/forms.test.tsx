@@ -33,6 +33,7 @@ vi.mock("@/context/AppDataContext", () => ({
       expiresAt: new Date(Date.now() + 1000 * 60 * 60).toISOString(),
     },
     bootstrap: {
+      capabilities: ["view_appointments", "manage_appointments", "view_medications", "manage_medications", "view_vitals", "log_vitals"],
       viewer: snapshot.users[0],
       patient: snapshot.patients[0],
       dashboard: {

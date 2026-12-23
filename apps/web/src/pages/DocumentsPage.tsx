@@ -41,6 +41,8 @@ export const DocumentsPage = () => {
 
   if (!bootstrap) return null;
 
+  const canEditDocuments = bootstrap.capabilities.includes("upload_documents");
+
   const hasProcessingDocuments = documentItems.some((document) =>
     document.processingStatus === "queued" || document.processingStatus === "processing",
   );
@@ -269,6 +271,7 @@ export const DocumentsPage = () => {
       animate={{ opacity: 1, y: 0 }}
       className="space-y-10"
     >
+      {canEditDocuments ? (
       <Card className="rounded-[2.5rem] p-10 border-none bg-white shadow-premium relative overflow-hidden">
         <div className="relative z-10 grid gap-10 lg:grid-cols-[1.1fr_0.9fr]">
           <div className="space-y-8">
@@ -360,6 +363,7 @@ export const DocumentsPage = () => {
         </div>
         <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-brandSoft/30 blur-3xl" />
       </Card>
+      ) : null}
 
       <Card className="rounded-[2.5rem] p-10">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-8 mb-10">
@@ -546,6 +550,19 @@ export const DocumentsPage = () => {
                 </div>
               )}
 
+              {canEditDocuments ? (
+              <>
+              <Field label="Category">
+                <Select
+                  value={selectedDocument.documentCategory}
+                  onChange={(event) => void updateCategory(event.target.value as DocumentRecord["documentCategory"])}
+                >
+                  {categoryOptions.filter((item) => item.value !== "all").map((item) => (
+                    <option key={item.value} value={item.value}>{item.label}</option>
+                  ))}
+                </Select>
+              </Field>
+
               <div className="flex gap-4 pt-4 border-t border-slate-100">
                 <Button variant="ghost" className="flex-1 rounded-xl text-red-600 hover:bg-red-50" onClick={() => void deleteDocument()}>
                   <Trash2 className="h-4 w-4 mr-2" />
@@ -555,6 +572,8 @@ export const DocumentsPage = () => {
                   Refresh AI
                 </Button>
               </div>
+              </>
+              ) : null}
             </div>
           </div>
         )}

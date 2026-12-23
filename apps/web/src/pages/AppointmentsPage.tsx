@@ -63,6 +63,8 @@ export const AppointmentsPage = () => {
 
   if (!bootstrap) return null;
 
+  const canManageAppointments = bootstrap.capabilities.includes("manage_appointments");
+
   const sortedAppointments = [...bootstrap.data.appointments].sort((left, right) =>
     `${left.appointmentDate}T${left.appointmentTime}`.localeCompare(`${right.appointmentDate}T${right.appointmentTime}`),
   );
@@ -249,11 +251,11 @@ export const AppointmentsPage = () => {
           title="Calendar view"
           titleClassName="font-['Outfit'] text-2xl font-bold sm:text-3xl"
           description="Tap any day to see appointments, then open prep notes when you are ready."
-          action={
+          action={canManageAppointments ? (
             <Button onClick={() => openCreateModal()} className="w-full px-5 py-3.5 sm:w-auto sm:px-6 sm:py-4">
               Add appointment
             </Button>
-          }
+          ) : undefined}
         />
         <div className="mb-6 grid gap-3 rounded-[1.75rem] border border-slate-100 bg-slate-50/90 p-3 sm:mb-8 sm:gap-4 sm:rounded-[2rem] sm:p-4">
           <div className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-2 sm:gap-4">
@@ -362,12 +364,16 @@ export const AppointmentsPage = () => {
                         <Sparkles className="h-4 w-4 mr-2" />
                         Prep Notes
                       </Button>
+                      {canManageAppointments ? (
+                      <>
                       <Button variant="ghost" className="flex-1 min-w-[140px] rounded-xl" onClick={() => openCreateModal(appointment)}>
                         Edit
                       </Button>
                       <Button variant="ghost" className="flex-1 min-w-[140px] rounded-xl text-danger hover:bg-red-50" onClick={() => void cancelAppointment(appointment)}>
                         Cancel
                       </Button>
+                      </>
+                      ) : null}
                     </div>
                   </div>
                 ))}
@@ -424,11 +430,15 @@ export const AppointmentsPage = () => {
                             <Sparkles className="h-3.5 w-3.5 mr-2" />
                             Build Prep
                           </Button>
+                          {canManageAppointments ? (
+                          <>
                           <Button variant="ghost" className="px-4 py-2 text-sm rounded-xl border border-slate-100 bg-white" onClick={() => openCreateModal(appointment)}>
                             Edit
                           </Button>
+                          </>
+                          ) : null}
                         </>
-                      ) : (
+                      ) : !canManageAppointments ? null : (
                         <Button variant="secondary" className="px-4 py-2 text-sm rounded-xl" onClick={() => setFollowUpTarget(appointment)}>
                           <CalendarCheck2 className="h-3.5 w-3.5 mr-2" />
                           Add Follow-up
@@ -469,6 +479,8 @@ export const AppointmentsPage = () => {
             <div className="space-y-6">
               <div className="rounded-[1.5rem] border border-borderColor p-6 bg-white shadow-sm">
                 <p className="font-['Outfit'] font-bold text-xl text-textPrimary mb-4">Questions to ask</p>
+                {canManageAppointments ? (
+                <>
                 <div className="flex gap-2">
                   <Input
                     value={questionDraft}
@@ -479,6 +491,8 @@ export const AppointmentsPage = () => {
                   />
                   <Button className="h-12 px-6 rounded-xl" onClick={() => void addPrepQuestion()}>Add</Button>
                 </div>
+                </>
+                ) : null}
                 <div className="mt-6 space-y-3">
                   {prepTarget.questionsToAsk.map((question, i) => (
                     <motion.div
