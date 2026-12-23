@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import toast from "react-hot-toast";
-import type { FamilyMessageRecord, FamilyRole, TaskPriority, TaskRecord, TaskStatus } from "@carecircle/shared";
+import type { FamilyMessageRecord, FamilyRole, PatientAccessRole, TaskPriority, TaskRecord, TaskStatus } from "@carecircle/shared";
 import { Badge, Button, Card, Field, Input, Modal, SectionHeader, Select, Textarea } from "@/components/ui";
 import { useAppData } from "@/context/AppDataContext";
 import { formatDate, relativeTime, localDay } from "@/lib/format";
@@ -110,7 +110,7 @@ export const FamilyPage = () => {
   const [feedCount, setFeedCount] = useState(20);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [taskEditorOpen, setTaskEditorOpen] = useState(false);
-  const [inviteForm, setInviteForm] = useState({ name: "", email: "", role: "family_member" as FamilyRole });
+  const [inviteForm, setInviteForm] = useState({ name: "", email: "", role: "family_member" as PatientAccessRole });
   const [taskDraft, setTaskDraft] = useState(emptyTaskDraft);
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [weeklySummary, setWeeklySummary] = useState(
@@ -187,6 +187,15 @@ export const FamilyPage = () => {
       await refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Please try again.");
+    }
+  };
+
+  const copyInviteLink = async (token: string) => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/invite/${encodeURIComponent(token)}`);
+      toast.success("Link copied. It works only for the invited email address.");
+    } catch {
+      toast.error("We could not copy the link. Please use Resend instead.");
     }
   };
 
@@ -411,6 +420,7 @@ export const FamilyPage = () => {
                     <p className="mt-1 text-sm text-textSecondary tracking-tight">{invite.email}</p>
                     <div className="mt-4 flex gap-2">
                       <Button variant="secondary" className="text-xs h-9 px-4 rounded-lg" onClick={() => void resendInvite(invite.id)}>Resend</Button>
+                      <Button variant="secondary" className="text-xs h-9 px-4 rounded-lg" onClick={() => void copyInviteLink(invite.inviteToken)}>Copy link</Button>
                       <Button variant="ghost" className="text-xs h-9 px-4 rounded-lg" onClick={() => void cancelInvite(invite.id)}>Cancel</Button>
                     </div>
                   </div>
@@ -659,10 +669,11 @@ export const FamilyPage = () => {
             <Input required type="email" value={inviteForm.email} className="h-12 rounded-xl" placeholder="david@example.com" onChange={(e) => setInviteForm({...inviteForm, email: e.target.value})} />
           </Field>
           <Field label="Team Role">
-            <Select value={inviteForm.role} className="h-12 rounded-xl" onChange={(e) => setInviteForm({...inviteForm, role: e.target.value as any})}>
-              <option value="family_member">Family Participant</option>
-              <option value="secondary_caregiver">Active Helper</option>
-              <option value="primary_caregiver">Co-Caregiver</option>
+            <Select value={inviteForm.role} className="h-12 rounded-xl" onChange={(e) => setInviteForm({...inviteForm, role: e.target.value as PatientAccessRole})}>
+              <option value="family_member">Family member: follows along and helps with tasks</option>
+              <option value="secondary_caregiver">Co-caregiver: helps manage daily care</option>
+              <option value="nurse">Nurse or paid carer: records care, cannot change medicines</option>
+              <option value="doctor">Doctor: reads the record</option>
             </Select>
           </Field>
           <div className="flex justify-end gap-3 pt-4">
