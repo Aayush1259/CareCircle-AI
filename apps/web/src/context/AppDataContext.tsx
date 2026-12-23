@@ -1,7 +1,7 @@
 import { createContext, startTransition, useContext, useEffect, useMemo, useRef, useState, useCallback } from "react";
 import toast from "react-hot-toast";
 import type { AuthSession, BootstrapPayload } from "@carecircle/shared";
-import { activePatientStorageKey, apiRequest, authStorageKey } from "@/lib/api";
+import { ApiError, activePatientStorageKey, apiRequest, authStorageKey } from "@/lib/api";
 import { browserSupabase, googleAuthContextStorageKey, type GoogleAuthContext } from "@/lib/supabaseBrowser";
 
 type AppRuntimeConfig = BootstrapPayload["appConfig"];
@@ -13,6 +13,8 @@ interface AppDataContextValue {
   loading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
+  /** Closes the current record and opens another one. */
+  openPatient: (patientId: string) => Promise<void>;
   request: typeof apiRequest;
   login: (email: string, password: string) => Promise<AuthSession>;
   signup: (input: {
@@ -28,6 +30,9 @@ interface AppDataContextValue {
   confirmPasswordReset: (token: string, password: string) => Promise<{ message: string }>;
   logout: () => Promise<void>;
 }
+
+const activePatientId = () => window.sessionStorage.getItem(activePatientStorageKey);
+const lostAccess = (error: unknown) => error instanceof ApiError && error.code === "patient_access";
 
 const AppDataContext = createContext<AppDataContextValue | undefined>(undefined);
 
@@ -118,12 +123,22 @@ export const AppDataProvider = ({ children }: { children: React.ReactNode }) => 
 
     const configPromise = loadPublicConfig();
     try {
-      const sessionPayload = await apiRequest<{ session: AuthSession }>("/auth/session");
+      const sessionPayload = await apiRequest<{ session: AuthSession }>("/auth/session").catch((sessionError) => {
+        if (!lostAccess(sessionError) || !activePatientId()) throw sessionError;
+        // Access to the open record ended. Remove it from the screen, then open one that is still shared.
+        window.sessionStorage.removeItem(activePatientStorageKey);
+        latestBootstrapRef.current = null;
+        setBootstrap(null);
+        toast("You no longer have access to that patient's record.", { icon: "🔒" });
+        return apiRequest<{ session: AuthSession }>("/auth/session");
+      });
       window.localStorage.setItem(authStorageKey, sessionPayload.session.token);
+      window.sessionStorage.setItem(activePatientStorageKey, sessionPayload.session.patient.id);
       startTransition(() => {
         setSession(sessionPayload.session);
       });
       const payload = await apiRequest<BootstrapPayload>("/bootstrap");
+      if (payload.patient.id !== activePatientId()) return;
       applyBootstrapPayload(payload, { announce });
       await configPromise;
     } catch (nextError) {
@@ -148,9 +163,11 @@ export const AppDataProvider = ({ children }: { children: React.ReactNode }) => 
 
     try {
       const payload = await apiRequest<BootstrapPayload>("/bootstrap");
+      // A reply for the previous patient can arrive after the switch. Never show it.
+      if (payload.patient.id !== activePatientId()) return;
       applyBootstrapPayload(payload, { announce });
     } catch (nextError) {
-      if (recover) {
+      if (recover || lostAccess(nextError)) {
         await loadAppState({ silent: true, announce });
         return;
       }
@@ -162,8 +179,28 @@ export const AppDataProvider = ({ children }: { children: React.ReactNode }) => 
     await refreshBootstrap();
   }, [refreshBootstrap]);
 
+  const openPatient = useCallback(async (patientId: string) => {
+    const previous = activePatientId();
+    // Clear the screen first, so one patient's details are never shown under another's name.
+    setLoading(true);
+    setBootstrap(null);
+    latestBootstrapRef.current = null;
+    window.sessionStorage.setItem(activePatientStorageKey, patientId);
+    try {
+      applyBootstrapPayload(await apiRequest<BootstrapPayload>("/patients/open", { method: "POST" }));
+    } catch (nextError) {
+      if (previous) window.sessionStorage.setItem(activePatientStorageKey, previous);
+      else window.sessionStorage.removeItem(activePatientStorageKey);
+      await loadAppState({ silent: true });
+      throw nextError;
+    } finally {
+      setLoading(false);
+    }
+  }, [applyBootstrapPayload, loadAppState]);
+
   const finalizeAuthenticatedSession = useCallback(async (nextSession: AuthSession) => {
     window.localStorage.setItem(authStorageKey, nextSession.token);
+    window.sessionStorage.setItem(activePatientStorageKey, nextSession.patient.id);
     startTransition(() => {
       setSession(nextSession);
     });
@@ -364,6 +401,7 @@ export const AppDataProvider = ({ children }: { children: React.ReactNode }) => 
       loading,
       error,
       refresh,
+      openPatient,
       request: apiRequest,
       login,
       signup,
@@ -380,6 +418,7 @@ export const AppDataProvider = ({ children }: { children: React.ReactNode }) => 
       loading,
       error,
       refresh,
+      openPatient,
       login,
       signup,
       startGoogleAuth,

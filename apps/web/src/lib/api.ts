@@ -14,6 +14,14 @@ export const apiBase = resolveApiBase();
 export const authStorageKey = "carecircle_auth_token";
 export const activePatientStorageKey = "carecircle_active_patient_id";
 
+/** An error reply. `code` says what kind, so the app can react without reading the message. */
+export class ApiError extends Error {
+  constructor(message: string, public readonly code?: string) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
 const buildApiHeaders = (init?: RequestInit) => {
   const token = typeof window !== "undefined" ? window.localStorage.getItem(authStorageKey) : null;
   const activePatientId =
@@ -44,7 +52,7 @@ const requestApi = async (path: string, init?: RequestInit) => {
 
   if (!response.ok) {
     const payload = await response.json().catch(() => ({ message: "Something went wrong." }));
-    throw new Error(payload.message || "Something went wrong.");
+    throw new ApiError(payload.message || "Something went wrong.", payload.code);
   }
 
   return response;

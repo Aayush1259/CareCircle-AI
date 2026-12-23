@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Activity, CalendarDays, FileText, HeartPulse, Shield, Stethoscope } from "lucide-react";
 import { Badge, Card, EmptyState, SectionHeader } from "@/components/ui";
+import { PatientList } from "@/components/PatientSwitcher";
 import { useAppData } from "@/context/AppDataContext";
 import { calcAge, formatDate, relativeTime } from "@/lib/format";
 import { resolveViewerRole, roleLabel } from "@/lib/roles";
@@ -43,6 +44,13 @@ export const DoctorHomePage = () => {
           </div>
         </div>
       </Card>
+
+      {(bootstrap.patients?.length ?? 0) > 1 ? (
+        <Card>
+          <SectionHeader title="My patients" description="Records shared with you. Open one to see its details." />
+          <PatientList />
+        </Card>
+      ) : null}
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <Card>

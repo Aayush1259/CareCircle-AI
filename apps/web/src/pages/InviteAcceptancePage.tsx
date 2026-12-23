@@ -5,12 +5,12 @@ import toast from "react-hot-toast";
 import type { PatientAccessRole } from "@carecircle/shared";
 import { Button, Card } from "@/components/ui";
 import { useAppData } from "@/context/AppDataContext";
-import { resolveViewerRole, roleHomePath } from "@/lib/roles";
+import { roleHomePath } from "@/lib/roles";
 
 export const InviteAcceptancePage = () => {
   const { token = "" } = useParams();
   const navigate = useNavigate();
-  const { session, request, refresh, loading, logout } = useAppData();
+  const { session, request, openPatient, loading, logout } = useAppData();
   const [status, setStatus] = useState<"waiting" | "accepting" | "accepted" | "error">("waiting");
   const [message, setMessage] = useState("Please sign in with the invited email address to accept this invite.");
   const attemptedRef = useRef(false);
@@ -23,12 +23,12 @@ export const InviteAcceptancePage = () => {
 
     void (async () => {
       try {
-        const result = await request<{ invite: { accessRole?: PatientAccessRole } }>(`/family/invite/${token}/accept`, { method: "POST" });
-        await refresh();
+        const result = await request<{ invite: { patientId: string; accessRole: PatientAccessRole } }>(`/family/invite/${token}/accept`, { method: "POST" });
+        await openPatient(result.invite.patientId);
         setStatus("accepted");
         toast.success("Invite accepted.");
         navigate(
-          roleHomePath(resolveViewerRole(session.viewer.role, result.invite.accessRole ?? session.access?.accessRole)),
+          roleHomePath(result.invite.accessRole),
           { replace: true },
         );
       } catch (error) {
@@ -36,7 +36,7 @@ export const InviteAcceptancePage = () => {
         setMessage(error instanceof Error ? error.message : "We could not accept this invite right now.");
       }
     })();
-  }, [navigate, refresh, request, session, token]);
+  }, [navigate, openPatient, request, session, token]);
 
   const invitePath = `/login?inviteToken=${encodeURIComponent(token)}`;
 

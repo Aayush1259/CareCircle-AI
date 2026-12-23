@@ -27,6 +27,7 @@ import { useAppData } from "@/context/AppDataContext";
 import { resolveViewerRole, roleAllowedPaths, roleHomePath, roleLabel } from "@/lib/roles";
 import { Badge, Button, Modal, cn, useCloseOnEscape } from "./ui";
 import { CareChatAssistant } from "./CareChatAssistant";
+import { PatientSwitcher } from "./PatientSwitcher";
 
 interface NavigationItem {
   to: string;
@@ -167,7 +168,6 @@ export const AppShell = () => {
   const patient = bootstrap.patient;
   const activeInsights = bootstrap.data.aiInsights.filter((item) => !item.isRead && !item.isDismissed);
   const chatBadgeCount = activeInsights.length || unreadCount;
-  const patientLabel = `${patient.preferredName ?? patient.name} • ${calcAge(patient.dateOfBirth)}Y`;
   const activeMedicationCount = bootstrap.data.medications.filter((item) => item.isActive).length;
   const upcomingAppointmentCount = bootstrap.data.appointments.filter((item) => item.status === "upcoming").length;
   const primaryDoctorCallHref = patient.primaryDoctorPhone
@@ -322,12 +322,11 @@ export const AppShell = () => {
                 <p className="font-['Outfit'] text-[0.65rem] font-bold uppercase tracking-[0.25em] text-brand/70 leading-none">{pageTitle}</p>
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-2.5 sm:mt-2.5 sm:gap-4">
-                <h2 className="min-w-0 flex-1 truncate font-['Outfit'] text-[1.18rem] font-bold tracking-tight text-textPrimary sm:text-[1.55rem]">
+                <h2 className="sr-only min-w-0 flex-1 truncate sm:not-sr-only font-['Outfit'] text-[1.18rem] font-bold tracking-tight text-textPrimary sm:text-[1.55rem]">
                   {headerTitle}
                 </h2>
-                <div className="hidden h-5 w-[1px] bg-slate-200 lg:block" />
+                <PatientSwitcher />
                 <div className="hidden items-center gap-2 lg:flex">
-                  <span className="rounded-xl bg-slate-100/80 px-3 py-1 text-[0.62rem] font-bold uppercase tracking-[0.18em] text-textSecondary border border-slate-50">{patientLabel}</span>
                   <Badge tone="brand" className="rounded-xl px-3 py-1 text-[0.62rem]">{roleTitle}</Badge>
                   {unreadCount > 0 ? <Badge tone="neutral" className="rounded-xl px-3 py-1 text-[0.62rem]">{unreadCount} unread</Badge> : null}
                 </div>

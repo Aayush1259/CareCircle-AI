@@ -24,11 +24,11 @@ const videoGuides = [
 
 const faqs = [
   ["How do I add a new medication?", "Open Medications, tap Add Medication, and save the name, dose, and schedule."],
-  ["How do I invite a family member?", "Go to Family Hub or open the avatar menu, choose Invite Member, enter their details, and send the invite email."],
+  ["How do I invite a family member?", "Go to Family Hub, choose Invite Member, enter their details, and send the invite email."],
   ["What does the AI pattern analysis do?", "It reviews recent notes or readings, looks for trends, and explains what may be worth watching."],
   ["How do I upload a medical document?", "Open Documents, choose the file, pick a category, and tap Upload and Analyze."],
   ["How do I generate an emergency protocol?", "Open Emergency and use Regenerate with AI or Regenerate all protocols."],
-  ["Can I manage more than one patient?", "The data model supports it, but this demo keeps one patient active so things stay simple."],
+  ["Can I manage more than one patient?", "Yes. Use the Patient button at the top to switch or add one. Each patient's record stays separate, and your role can be different for each."],
   ["How do I change notification times?", "Open the avatar menu, go to Notifications, and update the reminder toggles, time, or weekly summary day."],
   ["Is my data private and secure?", "Private files stay in protected storage and access follows patient-based permissions when Supabase is configured."],
   ["How do I export my data?", "Use Export My Data for a CSV or Download All Documents for a ZIP of uploaded files."],
