@@ -102,8 +102,12 @@ Run these files one by one, in this exact order:
 2. [../supabase/migrations/0002_identity_access.sql](../supabase/migrations/0002_identity_access.sql)
 3. [../supabase/migrations/0003_clinical_audit.sql](../supabase/migrations/0003_clinical_audit.sql)
 4. [../supabase/migrations/0004_rls_identity_access.sql](../supabase/migrations/0004_rls_identity_access.sql)
-5. [../supabase/storage.sql](../supabase/storage.sql)
-6. [../supabase/seed.sql](../supabase/seed.sql) if you want demo content
+5. [../supabase/migrations/0005_document_processing_state.sql](../supabase/migrations/0005_document_processing_state.sql)
+6. [../supabase/migrations/0005_family_message_pins.sql](../supabase/migrations/0005_family_message_pins.sql)
+7. [../supabase/migrations/0006_multi_patient_access.sql](../supabase/migrations/0006_multi_patient_access.sql)
+8. [../supabase/migrations/0007_lock_user_identity.sql](../supabase/migrations/0007_lock_user_identity.sql)
+9. [../supabase/storage.sql](../supabase/storage.sql)
+10. [../supabase/seed.sql](../supabase/seed.sql) if you want demo content
 
 ### What the new migrations add
 
