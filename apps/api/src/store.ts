@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { randomUUID } from "node:crypto";
 import {
   buildFamilyMemberFromAccessRecord,
   buildPatientAccessRecord,
@@ -356,9 +357,8 @@ export const getBootstrapPayload = (): BootstrapPayload => {
   };
 };
 
-export const nextId = (prefix: string) => {
-  return `${prefix}_${Math.random().toString(36).substring(2, 11)}`;
-};
+/** Hard to guess, because some of these ids also work as invite and reset links. */
+export const nextId = (prefix: string) => `${prefix}_${randomUUID().replaceAll("-", "")}`;
 
 export const getFamilyMessages = () => resolveState().familyMessages;
 
