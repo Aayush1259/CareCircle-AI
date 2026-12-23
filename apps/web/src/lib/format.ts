@@ -8,6 +8,14 @@ export const parseDate = (value: string) => {
   return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(value);
 };
 
+/** The calendar day where the user is. `toISOString()` gives the UTC day, which is already tomorrow on a US evening. */
+export const localDay = (value = new Date()) =>
+  `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
+
+/** Whole days from today to a calendar date. */
+export const daysUntil = (day: string) =>
+  Math.round((parseDate(day).getTime() - parseDate(localDay()).getTime()) / 86400000);
+
 export const formatDate = (value?: string) =>
   value
     ? new Intl.DateTimeFormat("en-US", {

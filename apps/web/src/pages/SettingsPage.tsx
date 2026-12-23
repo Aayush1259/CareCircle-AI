@@ -7,7 +7,7 @@ import type { DisplayPreferences, FeedbackSubject, NotificationPreferences } fro
 import { Button, Card, Field, Input, Modal, SectionHeader, Select, Textarea, Toggle, cn } from "@/components/ui";
 import { useAppData } from "@/context/AppDataContext";
 import { apiFileRequest } from "@/lib/api";
-import { formatDate } from "@/lib/format";
+import { formatDate, localDay } from "@/lib/format";
 import { trimmedText } from "@/lib/validation";
 
 import { ProfileEditor } from "@/components/settings/ProfileEditor";
@@ -552,7 +552,7 @@ export const SettingsPage = () => {
                       </p>
                       <Button
                         className="mt-4 w-full"
-                        onClick={() => void downloadExport("/settings/export/csv", `CareCircle_Export_${new Date().toISOString().slice(0, 10)}.csv`, "csv")}
+                        onClick={() => void downloadExport("/settings/export/csv", `CareCircle_Export_${localDay()}.csv`, "csv")}
                         disabled={exportingKey.length > 0}
                       >
                         <Download className="h-4 w-4" />
@@ -571,7 +571,7 @@ export const SettingsPage = () => {
                         onClick={() =>
                           void downloadExport(
                             "/settings/export/documents.zip",
-                            `CareCircle_Documents_${new Date().toISOString().slice(0, 10)}.zip`,
+                            `CareCircle_Documents_${localDay()}.zip`,
                             "documents",
                           )
                         }

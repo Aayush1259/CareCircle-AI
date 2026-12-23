@@ -5,7 +5,7 @@ import toast from "react-hot-toast";
 import type { AppointmentRecord } from "@carecircle/shared";
 import { Badge, Button, Card, EmptyState, Field, Input, Modal, SectionHeader, Select, Textarea } from "@/components/ui";
 import { useAppData } from "@/context/AppDataContext";
-import { formatDate } from "@/lib/format";
+import { formatDate, localDay } from "@/lib/format";
 import { hasText, trimmedList, trimmedText } from "@/lib/validation";
 
 const calendarLabels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -17,13 +17,13 @@ const buildCalendarDays = (monthDate: Date, appointments: AppointmentRecord[]) =
   return Array.from({ length: 42 }).map((_, index) => {
     const current = new Date(startGrid);
     current.setDate(startGrid.getDate() + index);
-    const iso = current.toISOString().slice(0, 10);
+    const iso = localDay(current);
     const dayAppointments = appointments.filter((appointment) => appointment.appointmentDate === iso);
     return {
       iso,
       day: current.getDate(),
       isCurrentMonth: current.getMonth() === monthDate.getMonth(),
-      isToday: iso === new Date().toISOString().slice(0, 10),
+      isToday: iso === localDay(),
       appointments: dayAppointments,
     };
   });
@@ -44,7 +44,7 @@ export const AppointmentsPage = () => {
   const [questionLoading, setQuestionLoading] = useState(false);
   const [prepEmailLoading, setPrepEmailLoading] = useState(false);
   const [calendarMonth, setCalendarMonth] = useState(() => new Date());
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().slice(0, 10));
+  const [selectedDate, setSelectedDate] = useState(localDay());
   const [questionDraft, setQuestionDraft] = useState("");
   const [followUpNotes, setFollowUpNotes] = useState("");
   const [listTab, setListTab] = useState<"upcoming" | "past">("upcoming");
@@ -66,7 +66,7 @@ export const AppointmentsPage = () => {
   const sortedAppointments = [...bootstrap.data.appointments].sort((left, right) =>
     `${left.appointmentDate}T${left.appointmentTime}`.localeCompare(`${right.appointmentDate}T${right.appointmentTime}`),
   );
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = localDay();
   const upcoming = sortedAppointments.filter((item) => item.status === "upcoming");
   const past = [...sortedAppointments.filter((item) => item.status !== "upcoming")].reverse();
   const calendarDays = useMemo(() => buildCalendarDays(calendarMonth, bootstrap.data.appointments), [bootstrap.data.appointments, calendarMonth]);

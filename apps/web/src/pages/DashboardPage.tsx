@@ -17,7 +17,7 @@ import {
 import toast from "react-hot-toast";
 import { Badge, Button, Card, EmptyState, ProgressBar, SectionHeader } from "@/components/ui";
 import { useAppData } from "@/context/AppDataContext";
-import { calcAge, formatDate, relativeTime } from "@/lib/format";
+import { calcAge, formatDate, relativeTime, localDay } from "@/lib/format";
 
 const quickActions = [
   { icon: Pill, title: "Log Medication", detail: "Review today’s doses", to: "/medications" },
@@ -62,7 +62,7 @@ export const DashboardPage = () => {
     }
   };
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDay();
   const logsToday = data.medicationLogs.filter((log) => log.scheduledTime.slice(0, 10) === today);
   const nextMedications = useMemo(() => {
     return data.medications

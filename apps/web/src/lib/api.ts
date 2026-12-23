@@ -23,6 +23,8 @@ const buildApiHeaders = (init?: RequestInit) => {
     ...(isFormData ? {} : { "Content-Type": "application/json" }),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(activePatientId ? { "X-CareCircle-Patient-Id": activePatientId } : {}),
+    // So "today" on the server means the user's day, not the server's.
+    "X-CareCircle-Timezone": Intl.DateTimeFormat().resolvedOptions().timeZone,
     ...(init?.headers ?? {}),
   };
 };

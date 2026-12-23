@@ -14,7 +14,7 @@ import toast from "react-hot-toast";
 import type { TaskRecord } from "@carecircle/shared";
 import { Badge, Button, Card, Field, Input, Modal, SectionHeader, Select, Textarea } from "@/components/ui";
 import { useAppData } from "@/context/AppDataContext";
-import { formatDate } from "@/lib/format";
+import { formatDate, localDay } from "@/lib/format";
 import { resolveViewerRole } from "@/lib/roles";
 import { hasText, trimmedText } from "@/lib/validation";
 
@@ -28,7 +28,7 @@ export const TasksPage = () => {
     description: "",
     category: "medical",
     priority: "medium",
-    dueDate: new Date().toISOString().slice(0, 10),
+    dueDate: localDay(),
     dueTime: "",
     assignedTo: "",
     recurrence: "none",
@@ -51,7 +51,7 @@ export const TasksPage = () => {
       ? bootstrap.data.tasks.filter((task) => task.assignedTo === bootstrap.viewer.id)
       : bootstrap.data.tasks;
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDay();
   const grouped = useMemo(
     () => ({
       today: visibleTasks.filter((task) => task.dueDate === today && task.status !== "done"),

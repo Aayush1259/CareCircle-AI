@@ -30,7 +30,7 @@ import toast from "react-hot-toast";
 import type { FamilyMessageRecord, FamilyRole, TaskPriority, TaskRecord, TaskStatus } from "@carecircle/shared";
 import { Badge, Button, Card, Field, Input, Modal, SectionHeader, Select, Textarea } from "@/components/ui";
 import { useAppData } from "@/context/AppDataContext";
-import { formatDate, relativeTime } from "@/lib/format";
+import { formatDate, relativeTime, localDay } from "@/lib/format";
 import { hasText, trimmedText } from "@/lib/validation";
 
 const emojiMap = [
@@ -68,7 +68,7 @@ const emptyTaskDraft = {
   description: "",
   category: "medical",
   priority: "medium",
-  dueDate: new Date().toISOString().slice(0, 10),
+  dueDate: localDay(),
   dueTime: "",
   assignedTo: "",
   recurrence: "none",
@@ -85,8 +85,8 @@ const avatarLabel = (name: string) =>
 
 const dueLabel = (dueDate: string) => {
   const today = new Date();
-  const todayIso = today.toISOString().slice(0, 10);
-  const tomorrowIso = new Date(today.getTime() + 86400000).toISOString().slice(0, 10);
+  const todayIso = localDay(today);
+  const tomorrowIso = localDay(new Date(today.getTime() + 86400000));
   if (dueDate === todayIso) return "Today";
   if (dueDate === tomorrowIso) return "Tomorrow";
   const diffDays = Math.round((new Date(`${dueDate}T00:00:00`).getTime() - new Date(`${todayIso}T00:00:00`).getTime()) / 86400000);
@@ -143,7 +143,7 @@ export const FamilyPage = () => {
   const activeMembers = bootstrap.data.familyMembers.filter((member) => member.joinStatus !== "pending");
   const pinnedMessages = familyMessages.filter((message) => message.isPinned);
   const visibleFeed = bootstrap.data.activityEvents.slice(0, feedCount);
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = localDay();
 
   const tasksWithBoardStatus = bootstrap.data.tasks.map((task) => {
     const isOverdue = task.status !== "done" && task.dueDate < todayIso;

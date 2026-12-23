@@ -29,7 +29,7 @@ const now = new Date();
 const isoDate = (offsetDays = 0) => {
   const value = new Date(now);
   value.setDate(value.getDate() + offsetDays);
-  return value.toISOString().slice(0, 10);
+  return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
 };
 
 const isoDateTime = (offsetDays = 0, hour = 9, minute = 0) => {

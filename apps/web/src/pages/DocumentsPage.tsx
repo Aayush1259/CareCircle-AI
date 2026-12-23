@@ -5,7 +5,7 @@ import toast from "react-hot-toast";
 import type { DocumentRecord } from "@carecircle/shared";
 import { Badge, Button, Card, EmptyState, Field, Input, Modal, SectionHeader, Select, Textarea } from "@/components/ui";
 import { useAppData } from "@/context/AppDataContext";
-import { formatDate } from "@/lib/format";
+import { formatDate, localDay } from "@/lib/format";
 
 const categoryOptions: Array<{ value: DocumentRecord["documentCategory"] | "all"; label: string }> = [
   { value: "all", label: "All Documents" },
@@ -35,7 +35,7 @@ export const DocumentsPage = () => {
   const [categoryFilter, setCategoryFilter] = useState<DocumentRecord["documentCategory"] | "all">("all");
   const [dateRange, setDateRange] = useState("all");
   const [sort, setSort] = useState("newest");
-  const [documentDate, setDocumentDate] = useState(new Date().toISOString().slice(0, 10));
+  const [documentDate, setDocumentDate] = useState(localDay());
   const [notes, setNotes] = useState("");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -169,7 +169,7 @@ export const DocumentsPage = () => {
       toast.success("Document uploaded. AI analysis is running in the background.");
       clearPendingFile();
       setNotes("");
-      setDocumentDate(new Date().toISOString().slice(0, 10));
+      setDocumentDate(localDay());
       await refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Please try again.");

@@ -39,6 +39,7 @@ interface RequestScopeValue {
   snapshot?: AppSnapshot;
   viewerId?: string;
   patientId?: string;
+  timeZone?: string;
 }
 
 const requestScope = new AsyncLocalStorage<RequestScopeValue>();
@@ -57,9 +58,10 @@ const stateProxy = new Proxy({} as AppSnapshot, {
   },
 });
 
-const sameDay = (a: string, b: string) => a.slice(0, 10) === b.slice(0, 10);
 
-const todayIso = () => new Date().toISOString();
+/** The calendar day in the user's time zone. */
+const dayOf = (value: string | Date) =>
+  new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: resolveScope()?.timeZone }).format(new Date(value));
 
 const redactFamilyMedication = (record: AppSnapshot["medications"][number]) => ({
   ...record,
@@ -192,7 +194,7 @@ export const getDashboardSummary = (): DashboardSummary => {
   const patient = getPatient();
   const access = getViewerAccess();
   const currentState = resolveState();
-  const today = todayIso().slice(0, 10);
+  const today = dayOf(new Date());
   const isFamilyMember = access?.accessRole === "family_member";
   const canViewMedications = Boolean(access?.permissions.canViewMedications);
   const canViewJournal = Boolean(access?.permissions.canViewJournal);
@@ -201,7 +203,7 @@ export const getDashboardSummary = (): DashboardSummary => {
 
   const todaysLogs = canViewMedications
     ? currentState.medicationLogs.filter(
-        (log) => log.patientId === patient.id && sameDay(log.scheduledTime, today),
+        (log) => log.patientId === patient.id && dayOf(log.scheduledTime) === today,
       )
     : [];
   const taken = todaysLogs.filter((log) => log.status === "taken").length;
@@ -243,6 +245,7 @@ export const getDashboardSummary = (): DashboardSummary => {
       weekday: "long",
       month: "long",
       day: "numeric",
+      timeZone: resolveScope()?.timeZone,
     }).format(new Date()),
     dailyBriefing:
       `${patient.preferredName ?? patient.name} has ${total} medications on the schedule today, ` +

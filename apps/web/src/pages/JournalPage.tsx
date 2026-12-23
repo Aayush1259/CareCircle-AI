@@ -5,7 +5,7 @@ import toast from "react-hot-toast";
 import type { CareJournalRecord } from "@carecircle/shared";
 import { Badge, Button, Card, EmptyState, Field, Input, Modal, SectionHeader, Select, Textarea, Toggle } from "@/components/ui";
 import { useAppData } from "@/context/AppDataContext";
-import { formatDate, relativeTime } from "@/lib/format";
+import { formatDate, relativeTime, localDay } from "@/lib/format";
 import { resolveViewerRole } from "@/lib/roles";
 import { hasText, trimmedText } from "@/lib/validation";
 
@@ -32,7 +32,7 @@ export const JournalPage = () => {
   const [analyzingEntryId, setAnalyzingEntryId] = useState<string | null>(null);
   const [patternBusy, setPatternBusy] = useState(false);
   const [form, setForm] = useState({
-    date: new Date().toISOString().slice(0, 10),
+    date: localDay(),
     time: new Date().toTimeString().slice(0, 5),
     entryTitle: "",
     entryBody: "",
@@ -83,7 +83,7 @@ export const JournalPage = () => {
 
   const resetForm = () =>
     setForm({
-      date: new Date().toISOString().slice(0, 10),
+      date: localDay(),
       time: new Date().toTimeString().slice(0, 5),
       entryTitle: "",
       entryBody: "",

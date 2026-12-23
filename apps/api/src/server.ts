@@ -387,6 +387,16 @@ const recordActivity = (input: Parameters<typeof addActivity>[0]) => {
   return event;
 };
 
+/** The browser's time zone, or none if it is missing or not a real one. */
+const readTimeZone = (request: express.Request) => {
+  const value = request.get("x-carecircle-timezone");
+  try {
+    return value ? new Intl.DateTimeFormat("en-US", { timeZone: value }).resolvedOptions().timeZone : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 const buildAppConfig = () => ({
   googleAuthEnabled: featureFlags.supabaseEnabled && env.googleAuthEnabled,
 });
@@ -669,7 +679,7 @@ export const createServer = () => {
     },
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization", "X-CareCircle-Patient-Id"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-CareCircle-Patient-Id", "X-CareCircle-Timezone", "X-AI-Consent"],
     optionsSuccessStatus: 204,
   };
 
@@ -901,7 +911,7 @@ export const createServer = () => {
     }
 
     runWithRequestScope(
-      { snapshot, viewerId: identity.viewerId, patientId: snapshot.patients[0].id },
+      { snapshot, viewerId: identity.viewerId, patientId: snapshot.patients[0].id, timeZone: readTimeZone(request) },
       next,
     );
   }));

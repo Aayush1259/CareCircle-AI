@@ -6,7 +6,7 @@ import type { MedicationLogRecord, MedicationLogStatus, MedicationRecord, TimeOf
 import { BarChart, DoughnutChart } from "@/components/charts";
 import { Badge, Button, Card, EmptyState, Field, Input, Modal, ProgressBar, SectionHeader, Select, Textarea, Toggle } from "@/components/ui";
 import { useAppData } from "@/context/AppDataContext";
-import { formatDate } from "@/lib/format";
+import { daysUntil, formatDate, localDay } from "@/lib/format";
 import { resolveViewerRole } from "@/lib/roles";
 import { hasText, trimmedText } from "@/lib/validation";
 
@@ -131,7 +131,7 @@ export const MedicationsPage = () => {
     if (!availableTabs.includes(tab)) setTab(availableTabs[0]);
   }, [availableTabs, tab]);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDay();
   const activeMedications = data.medications
     .filter((medication) => medication.isActive)
     .sort((left, right) => left.name.localeCompare(right.name));
@@ -193,8 +193,8 @@ export const MedicationsPage = () => {
       Array.from({ length: 7 }).map((_, index) => {
         const date = new Date();
         date.setDate(date.getDate() - (6 - index));
-        const iso = date.toISOString().slice(0, 10);
-        const logs = data.medicationLogs.filter((log) => log.scheduledTime.slice(0, 10) === iso);
+        const iso = localDay(date);
+        const logs = data.medicationLogs.filter((log) => localDay(new Date(log.scheduledTime)) === iso);
         const taken = logs.filter((log) => log.status === "taken").length;
         const missed = logs.filter((log) => log.status === "missed").length;
         const total = logs.length;
@@ -631,7 +631,7 @@ export const MedicationsPage = () => {
               />
               <div className="mt-6 grid gap-4 sm:mt-8">
                 {visibleMedications.map((medication, index) => {
-                  const daysRemaining = Math.ceil((new Date(medication.refillDate).getTime() - Date.now()) / 86400000);
+                  const daysRemaining = daysUntil(medication.refillDate);
                   return (
                     <motion.div
                       key={medication.id}
@@ -646,7 +646,7 @@ export const MedicationsPage = () => {
                             <p className="font-['Outfit'] text-xl font-bold text-textPrimary sm:text-2xl">{medication.name}</p>
                             <Badge tone={medication.isActive ? "brand" : "neutral"}>{medication.isActive ? "Active" : "Paused"}</Badge>
                             <Badge tone={refillTone(daysRemaining)}>
-                              {daysRemaining <= 0 ? "Refill Overdue" : `Refill in ${daysRemaining}d`}
+                              {daysRemaining < 0 ? "Refill overdue" : daysRemaining === 0 ? "Refill today" : `Refill in ${daysRemaining}d`}
                             </Badge>
                           </div>
                           <p className="mt-2 text-base font-medium text-textSecondary sm:text-lg">{medication.doseAmount}{medication.doseUnit} | {medication.frequency.replace('_', ' ')}</p>
