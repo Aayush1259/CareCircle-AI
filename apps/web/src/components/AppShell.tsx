@@ -491,7 +491,7 @@ export const AppShell = () => {
                   <div className="min-w-0">
                     <h3 className="truncate font-['Outfit'] text-lg font-bold text-textPrimary sm:text-xl">CareCircle AI</h3>
                     <p className="hidden truncate text-[10px] font-bold uppercase tracking-widest text-textSecondary opacity-60 sm:block">
-                      Deep Intelligence Hub • Drag to Move
+                      Drag this bar to move the window
                     </p>
                     <p className="truncate text-[10px] font-bold uppercase tracking-[0.2em] text-textSecondary opacity-60 sm:hidden">
                       Quick care support

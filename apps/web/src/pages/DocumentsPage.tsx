@@ -479,7 +479,7 @@ export const DocumentsPage = () => {
                 <div className="mb-6 flex items-center justify-between">
                   <h3 className="font-['Outfit'] text-xl font-bold text-textPrimary">Document Preview</h3>
                   <div className="flex gap-2">
-                    <Button variant="ghost" className="rounded-xl px-5 border border-slate-200" onClick={() => void openSelectedDocument()}>Open Hub</Button>
+                    <Button variant="ghost" className="rounded-xl px-5 border border-slate-200" onClick={() => void openSelectedDocument()}>Open file</Button>
                     <Button variant="secondary" className="rounded-xl px-5" onClick={() => void openSelectedDocument(true)}>
                       <Download className="h-4 w-4 mr-2" />
                       Save
@@ -497,7 +497,7 @@ export const DocumentsPage = () => {
                   ) : (
                     <div className="text-center space-y-4">
                       <FileSearch className="h-16 w-16 mx-auto text-slate-200" />
-                      <p className="text-sm text-textSecondary font-medium">Full PDF preview is best viewed in the Open Hub</p>
+                      <p className="text-sm text-textSecondary font-medium">Use Open file to read this document.</p>
                     </div>
                   )}
                 </div>

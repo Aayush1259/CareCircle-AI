@@ -277,7 +277,7 @@ export const TasksPage = () => {
                         ) : (
                           <div className="rounded-[2rem] border-2 border-dashed border-slate-100 bg-slate-50/30 p-10 flex flex-col items-center justify-center text-center opacity-60">
                             <CheckCircle2 className="h-10 w-10 text-slate-200 mb-3" />
-                            <p className="text-sm font-bold text-slate-400 font-['Outfit']">Clear Horizon</p>
+                            <p className="text-sm font-bold text-slate-600 font-['Outfit']">Nothing here</p>
                           </div>
                         )}
                       </AnimatePresence>

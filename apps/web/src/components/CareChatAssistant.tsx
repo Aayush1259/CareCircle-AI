@@ -653,7 +653,7 @@ export const CareChatAssistant = ({ compact = false }: { compact?: boolean }) =>
               ref={textareaRef}
               rows={1}
               className="flex-1 resize-none rounded-2xl border border-borderColor bg-white px-4 py-3 text-sm text-textPrimary outline-none transition placeholder:text-textSecondary focus:border-brand min-h-[48px] max-h-[120px]"
-              placeholder="Ask CareCircle anything about care, medications, or appointments… (Enter to send, Shift+Enter for newline)"
+              placeholder="Ask about care, medicines or appointments"
               value={message}
               onChange={handleTextareaChange}
               onKeyDown={handleKeyDown}
