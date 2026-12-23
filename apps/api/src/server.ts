@@ -620,8 +620,19 @@ export const createServer = () => {
     optionsSuccessStatus: 204,
   };
 
+  app.disable("x-powered-by");
   // One proxy (Render) sits in front. Trusting more would let visitors fake their address and dodge the limits.
   app.set("trust proxy", 1);
+  app.use((_request, response, next) => {
+    response.set({
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY",
+      "Referrer-Policy": "no-referrer",
+      "Cache-Control": "no-store",
+      "Strict-Transport-Security": "max-age=31536000",
+    });
+    next();
+  });
   app.use(cors(corsOptions));
   app.options("*", cors(corsOptions));
   app.use(express.json({ limit: "10mb" }));
