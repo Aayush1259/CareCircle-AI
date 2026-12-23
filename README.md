@@ -22,7 +22,7 @@ The project is set up as a TypeScript monorepo with:
 - Care journal with AI-assisted analysis
 - Document upload with OCR, summaries, and follow-up actions
 - Appointments, vitals, family coordination, tasks, and emergency workflows
-- Role-aware access for caregivers, family members, and clinicians
+- Several patients per person, with a separate role for each patient: primary caregiver, co-caregiver, family member, nurse or doctor
 
 ## Tech stack
 
@@ -52,8 +52,16 @@ npm run dev
 
 Demo login:
 
-- Email: `demo@carecircle.ai`
-- Password: `Demo1234!`
+Every demo account uses the password `Demo1234!`.
+
+| Account | Who |
+|---|---|
+| `demo@carecircle.ai` | Sarah, primary caregiver |
+| `james@carecircle.ai` | James, co-caregiver |
+| `maria@carecircle.ai` | Maria, family member |
+| `doctor@carecircle.ai` | Dr. Chen |
+
+To try several patients, sign in as Sarah and add one from the patient menu at the top.
 
 If OpenAI, SMTP, or Supabase credentials are missing, the app can still run in demo-safe fallback mode.
 
@@ -112,6 +120,21 @@ supabase/
 docs/           Deployment, setup, and project notes
 ```
 
+## Several patients, kept apart
+
+One doctor, nurse or family can look after several patients. These rules keep the records apart:
+
+1. **One record per request.** Each patient has a separate record. A request is given one record, and only after the access check. Code that runs later has no other patient's data to leak.
+2. **A role per patient.** The same person can manage one patient's medicines and only follow along with another's.
+3. **Refuse by default.** An unknown patient, a missing role or a cancelled invite is refused. The server never opens a different patient instead.
+4. **Checked every time.** Access is looked up on each request, not stored in the sign-in token, so removing someone works at once.
+5. **No guessing on changes.** If someone has several patients, a change must name the patient.
+6. **A record of who tried.** Refused attempts are shown to that patient's primary caregiver.
+
+`isolation.test.ts` reads the routes from `server.ts` and tries each private one as a person from another family, so a new route is covered as soon as it is added.
+
+The database rules for this are in `supabase/migrations/0006_multi_patient_access.sql`. They have not been run on a live database yet.
+
 ## Testing
 
 - Unit/integration: Vitest
@@ -122,6 +145,19 @@ Verified locally with:
 - `npm run test`
 - `npm run build`
 - `npm run test:e2e`
+
+## Safety and cost limits
+
+- Health information goes to the AI only after the user agrees. They can turn this off in Settings.
+- Messages that sound like an emergency or a crisis get a fixed reply with 911 or 988. The AI is not asked.
+- Names, contact details and ID numbers that the app recognises are removed before text is sent to the AI. This cannot catch everything.
+- AI replies are checked for the expected shape. If a reply suggests changing a medicine, the app adds a note to ask the doctor or pharmacist first.
+- AI calls stop at `AI_DAILY_CAP` a day in total and `AI_USER_HOURLY_CAP` an hour per user, and every call has input and output limits.
+- If an AI call fails, the app says that nothing was checked. It never shows sample medical text as a real result. Sample text appears only in demo mode, when no API key is set.
+- Sign-in attempts are limited to `AUTH_ATTEMPT_CAP` every 15 minutes per address.
+- `access.test.ts` tries every private API route without a sign-in, and as each of 5 roles.
+- Limits are kept in memory, so they reset when the server restarts. Also set a monthly spending limit with the AI provider.
+- This is a student project with sample data. Do not enter real patient information.
 
 ## Deployment notes
 
