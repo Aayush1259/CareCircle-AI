@@ -118,6 +118,7 @@ export const AppShell = () => {
     setProfileOpen(false);
   };
 
+  const onChatPage = location.pathname.startsWith("/care-chat");
   useCloseOnEscape(chatOpen, () => setChatOpen(false));
   useCloseOnEscape(profileOpen, () => setProfileOpen(false));
 
@@ -151,6 +152,7 @@ export const AppShell = () => {
   const pageTitle = useMemo(
     () => {
       if (location.pathname.startsWith("/settings")) return "Settings";
+      if (location.pathname.startsWith("/care-chat")) return "Care Chat";
       return navigation.find((item) => location.pathname.startsWith(item.to))?.label ?? "Care Hub";
     },
     [location.pathname, navigation],
@@ -433,7 +435,7 @@ export const AppShell = () => {
         </div>
       </nav>
 
-      <motion.button
+      {onChatPage ? null : <motion.button
         type="button"
         initial={{ scale: 0, rotate: -45 }}
         animate={{ scale: 1, rotate: 0 }}
@@ -448,7 +450,7 @@ export const AppShell = () => {
             {chatBadgeCount}
           </span>
         )}
-      </motion.button>
+      </motion.button>}
 
       <AnimatePresence>
         {chatOpen && (
@@ -495,7 +497,7 @@ export const AppShell = () => {
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-                  <Button variant="ghost" className="hidden h-10 rounded-xl px-4 text-xs sm:inline-flex sm:px-6" onClick={() => navigate("/care-chat")}>Full Experience</Button>
+                  <Button variant="ghost" className="hidden h-10 rounded-xl px-4 text-xs sm:inline-flex sm:px-6" onClick={() => { setChatOpen(false); navigate("/care-chat"); }}>Open full page</Button>
                   <button onClick={() => setChatOpen(false)} className="flex h-10 w-10 items-center justify-center rounded-xl transition-colors hover:bg-white">
                     <X className="h-5 w-5" />
                   </button>
