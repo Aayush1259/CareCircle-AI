@@ -97,6 +97,7 @@ export const MedicationsPage = () => {
   const [filter, setFilter] = useState("active");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [interactionResult, setInteractionResult] = useState<Array<{ title: string; severity: string; explanation: string; next_steps: string }> | null>(null);
+  const [interactionIsSample, setInteractionIsSample] = useState(false);
   const [form, setForm] = useState(emptyMedicationForm);
   const [saveBusy, setSaveBusy] = useState(false);
   const [interactionLoading, setInteractionLoading] = useState(false);
@@ -268,10 +269,11 @@ export const MedicationsPage = () => {
   const checkInteractions = async () => {
     setInteractionLoading(true);
     try {
-      const result = await request<{ interactions: Array<{ title: string; severity: string; explanation: string; next_steps: string }> }>(
+      const result = await request<{ sample?: boolean; interactions: Array<{ title: string; severity: string; explanation: string; next_steps: string }> }>(
         "/medications/interactions",
         { method: "POST", body: JSON.stringify({ medicationIds: selectedIds }) },
       );
+      setInteractionIsSample(Boolean(result.sample));
       setInteractionResult(result.interactions);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Please try again.");
@@ -685,6 +687,156 @@ export const MedicationsPage = () => {
             </Card>
           </motion.div>
         )}
+
+        {tab === "Interaction Checker" && (
+          <motion.div
+            key="interactions"
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 20 }}
+          >
+            <Card>
+              <SectionHeader title="Interaction checker" description="Choose two or more medicines. The check can miss things, so always ask your pharmacist." />
+              <div className="grid gap-4 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)]">
+                <div className="space-y-3">
+                  <div className="rounded-[24px] bg-slate-50 p-4 text-sm text-textSecondary">
+                    {selectedIds.length === 0
+                      ? "Choose at least two medications to compare."
+                      : `${selectedIds.length} medication${selectedIds.length === 1 ? "" : "s"} selected.`}
+                  </div>
+                  {activeMedications.map((medication) => {
+                    const selected = selectedIds.includes(medication.id);
+                    return (
+                      <button
+                        key={medication.id}
+                        type="button"
+                        aria-pressed={selected}
+                        className={`w-full rounded-3xl border px-4 py-4 text-left transition ${
+                          selected ? "border-brand bg-brandSoft" : "border-borderColor bg-white hover:bg-slate-50"
+                        }`}
+                        onClick={() => {
+                          setInteractionResult(null);
+                          setSelectedIds((current) =>
+                            current.includes(medication.id)
+                              ? current.filter((item) => item !== medication.id)
+                              : [...current, medication.id],
+                          );
+                        }}
+                      >
+                        <p className="font-semibold text-textPrimary">{medication.name}</p>
+                        <p className="mt-1 text-sm text-textSecondary">
+                          {medication.doseAmount}
+                          {medication.doseUnit}
+                        </p>
+                      </button>
+                    );
+                  })}
+                  <Button className="w-full" onClick={checkInteractions} disabled={selectedIds.length < 2 || interactionLoading}>
+                    <Sparkles className="h-4 w-4" />
+                    {interactionLoading ? "Checking..." : "Check interactions"}
+                  </Button>
+                </div>
+                <div className="space-y-3" aria-live="polite">
+                  {interactionIsSample && interactionResult ? (
+                    <p className="rounded-[28px] border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">
+                      Sample result. The AI service is not connected here, so these medicines were not checked.
+                    </p>
+                  ) : null}
+                  {interactionResult === null ? (
+                    <div className="rounded-[28px] border border-dashed border-borderColor p-8 text-center text-textSecondary">
+                      Select medications, then tap "Check interactions."
+                    </div>
+                  ) : interactionResult.length === 0 ? (
+                    <div className="rounded-[28px] border border-borderColor bg-white p-6 text-textPrimary">
+                      <p className="font-semibold">Nothing was flagged.</p>
+                      <p className="mt-2 text-sm text-textSecondary">
+                        This does not mean the combination is safe. Please check with your pharmacist or doctor.
+                      </p>
+                    </div>
+                  ) : (
+                    interactionResult.map((item) => (
+                      <div key={item.title} className="rounded-[28px] border border-borderColor bg-white p-4 shadow-sm">
+                        <div className="flex items-center gap-2">
+                          <Badge tone={item.severity === "severe" ? "danger" : item.severity === "moderate" ? "warning" : "success"}>
+                            {item.severity}
+                          </Badge>
+                          <p className="font-bold text-textPrimary">{item.title}</p>
+                        </div>
+                        <p className="mt-3 text-sm text-textSecondary">{item.explanation}</p>
+                        <p className="mt-3 text-sm font-semibold text-brandDark">{item.next_steps}</p>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            </Card>
+          </motion.div>
+        )}
+
+        {tab === "Refill Tracker" && (
+          <motion.div
+            key="refills"
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 20 }}
+          >
+            <Card>
+              <SectionHeader title="Refill tracker" description="Keep refills from turning into emergencies." />
+              <div className="space-y-3">
+                {activeMedications.length === 0 ? (
+                  <EmptyState
+                    title="No refill items yet"
+                    description="Active medications with refill dates will show up here with pharmacy and reminder actions."
+                  />
+                ) : [...activeMedications]
+                  .sort((a, b) => a.refillDate.localeCompare(b.refillDate))
+                  .map((medication) => {
+                    const daysRemaining = daysUntil(medication.refillDate);
+                    const reminderEnabled = bootstrap.viewer.notificationPreferences.medicationReminders;
+                    const pharmacyPhone = hasText(medication.pharmacyPhone) ? medication.pharmacyPhone.replaceAll(/[^0-9]/g, "") : "";
+                    return (
+                      <div key={medication.id} className="grid gap-3 rounded-[30px] border border-borderColor/70 bg-white p-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.8fr)_minmax(0,1fr)] lg:items-center">
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="font-bold text-textPrimary">{medication.name}</p>
+                            <Badge tone={refillTone(daysRemaining)}>
+                              {daysRemaining < 0 ? "Refill overdue" : daysRemaining === 0 ? "Refill today" : `${daysRemaining} day${daysRemaining === 1 ? "" : "s"} left`}
+                            </Badge>
+                          </div>
+                          <p className="mt-1 text-sm text-textSecondary">{medication.pharmacyName || "Pharmacy not saved yet"}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm font-semibold text-textPrimary">{formatDate(medication.refillDate) || "No refill date"}</p>
+                          <div className="mt-2">
+                            <ProgressBar value={refillProgress(daysRemaining)} />
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {pharmacyPhone ? (
+                            <a href={`tel:${pharmacyPhone}`}>
+                              <Button variant="ghost">
+                                <Phone className="h-4 w-4" />
+                                Call pharmacy
+                              </Button>
+                            </a>
+                          ) : (
+                            <Button variant="ghost" disabled>
+                              <Phone className="h-4 w-4" />
+                              No pharmacy phone
+                            </Button>
+                          )}
+                          <Button variant="secondary" onClick={() => openReminderModal(medication)}>
+                            <BellRing className="h-4 w-4" />
+                            {reminderEnabled ? "Reminder settings" : "Set reminder"}
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
+            </Card>
+          </motion.div>
+        )}
       </AnimatePresence>
 
       <Modal open={modalOpen && canManageMedications} title={editingMedicationId ? "Edit medication" : "Add medication"} onClose={closeModal}>
@@ -731,6 +883,47 @@ export const MedicationsPage = () => {
             <Button type="submit" className="px-8" disabled={saveBusy}>{saveBusy ? "Saving..." : editingMedicationId ? "Save changes" : "Save medication"}</Button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        open={reminderOpen && reminderMedication !== null}
+        title="Medication reminders"
+        onClose={closeReminderModal}
+      >
+        <div className="space-y-4">
+          <div className="rounded-[26px] border border-borderColor/70 bg-slate-50 p-4">
+            <p className="text-sm font-semibold text-textPrimary">{reminderMedication?.name}</p>
+            <p className="mt-1 text-sm text-textSecondary">
+              Choose whether reminders are on, and when the daily medication prompt should arrive.
+            </p>
+          </div>
+
+          <div className="flex items-center justify-between rounded-[26px] border border-borderColor/70 bg-white p-4">
+            <div>
+              <p className="font-semibold text-textPrimary">Medication reminders</p>
+              <p className="mt-1 text-sm text-textSecondary">
+                Turn alerts on so caregivers see the same reminder rhythm each day.
+              </p>
+            </div>
+            <Toggle checked={reminderEnabled} onChange={setReminderEnabled} disabled={reminderSaving} aria-label="Toggle medication reminders" />
+          </div>
+
+          <Field
+            label="Reminder time"
+            hint={reminderEnabled ? "This updates the shared medication reminder time for the signed-in account." : "Turn reminders on to pick a delivery time."}
+          >
+            <Input type="time" value={reminderTime} disabled={!reminderEnabled || reminderSaving} onChange={(event) => setReminderTime(event.target.value)} />
+          </Field>
+
+          <div className="flex justify-end gap-3">
+            <Button type="button" variant="ghost" onClick={closeReminderModal} disabled={reminderSaving}>
+              Cancel
+            </Button>
+            <Button onClick={() => void saveReminderSettings()} disabled={reminderSaving}>
+              {reminderSaving ? "Saving..." : "Save reminders"}
+            </Button>
+          </div>
+        </div>
       </Modal>
     </motion.div>
   );

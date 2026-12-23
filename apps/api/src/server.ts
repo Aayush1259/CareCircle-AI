@@ -1246,7 +1246,7 @@ export const createServer = () => {
     if (!requireCapability(response, "view_ai_insights", "Medication interaction checks are only available to caregivers and clinicians.")) return;
     const ids = (request.body?.medicationIds ?? []) as string[];
     const selected = state.medications.filter((medication) => ids.includes(medication.id));
-    response.json(await aiService.interactionCheck(selected));
+    response.json({ ...(await aiService.interactionCheck(selected)), sample: !featureFlags.openAiEnabled });
   }));
 
   app.post("/api/medications/:id/log", asyncHandler(async (request, response) => {
