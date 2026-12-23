@@ -4,6 +4,7 @@ export type FamilyRole =
   | "secondary_caregiver"
   | "family_member"
   | "family"
+  | "nurse"
   | "emergency_contact";
 export type PermissionLevel = "view_only" | "can_coordinate" | "can_log" | "full_access";
 export type PatientAccessRole = FamilyRole | "doctor";

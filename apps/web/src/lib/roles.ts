@@ -17,6 +17,7 @@ export const roleLabel = (role?: UserRole | PatientAccessRole | null) => {
   if (role === "doctor") return "Healthcare provider";
   if (role === "secondary_caregiver") return "Secondary caregiver";
   if (role === "primary_caregiver") return "Primary caregiver";
+  if (role === "nurse") return "Nurse or paid carer";
   if (role === "family") return "Family member";
   // fallback for legacy admin enum
   if (role === "admin") return "Admin";
@@ -27,6 +28,7 @@ export const roleDescription = (role?: UserRole | PatientAccessRole | null) => {
   if (role === "family_member") return "A simpler view for helpers who stay informed and pitch in.";
   if (role === "doctor") return "A focused clinical view for reviewing care and making notes.";
   if (role === "secondary_caregiver") return "A supportive caregiver role with managed access.";
+  if (role === "nurse") return "Records daily care. The family manages medicines and sharing.";
   if (role === "primary_caregiver") return "Full access and management of the care circle.";
   if (role === "admin") return "Administrative access for managing the demo.";
   return "Caregiver access.";

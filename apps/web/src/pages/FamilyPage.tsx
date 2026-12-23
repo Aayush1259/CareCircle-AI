@@ -44,6 +44,7 @@ const roleTone: Record<FamilyRole, "brand" | "neutral" | "warning"> = {
   secondary_caregiver: "neutral",
   family_member: "warning",
   family: "warning",
+  nurse: "neutral",
   emergency_contact: "warning",
 };
 

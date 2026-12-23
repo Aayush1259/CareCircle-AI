@@ -67,7 +67,7 @@ const basePermissions = (): PatientPermissionSet => ({
 });
 
 export const normalizePatientAccessRole = (value?: PatientAccessRole | string | null): PatientAccessRole => {
-  if (value === "doctor" || value === "primary_caregiver" || value === "secondary_caregiver" || value === "emergency_contact") {
+  if (value === "doctor" || value === "primary_caregiver" || value === "secondary_caregiver" || value === "nurse" || value === "emergency_contact") {
     return value;
   }
   return "family_member";
@@ -162,6 +162,25 @@ export const defaultPatientPermissions = (
       canCompleteTasks: true,
       canViewEmergency: true,
       canViewAiInsights: true,
+    });
+  }
+
+  // A paid nurse records care. The family keeps the medication list, sharing, insurance and exports.
+  if (normalizedRole === "nurse") {
+    return mergePermissions(basePermissions(), {
+      canViewMedications: true,
+      canLogMedications: true,
+      canViewJournal: true,
+      canLogJournal: true,
+      canViewDocuments: true,
+      canViewAppointments: true,
+      canViewVitals: true,
+      canViewVitalsRaw: true,
+      canLogVitals: true,
+      canViewFamily: true,
+      canViewTasks: true,
+      canCompleteTasks: true,
+      canViewEmergency: true,
     });
   }
 
@@ -264,7 +283,7 @@ export const derivePatientAccessLevel = (
   const normalizedRole = normalizePatientAccessRole(accessRole);
   if (normalizedRole === "doctor") return "clinical_access";
   if (normalizedRole === "primary_caregiver") return "full_access";
-  if (normalizedRole === "secondary_caregiver") return "can_log";
+  if (normalizedRole === "secondary_caregiver" || normalizedRole === "nurse") return "can_log";
   if (permissions.canLogJournal || permissions.canLogMedications || permissions.canLogVitals) return "can_log";
   if (permissions.canCompleteTasks || permissions.canViewFamily) return "can_coordinate";
   return "view_only";
@@ -288,6 +307,8 @@ const relationshipLabelForRole = (accessRole: PatientAccessRole) => {
       return "Primary caregiver";
     case "secondary_caregiver":
       return "Secondary caregiver";
+    case "nurse":
+      return "Nurse or paid carer";
     case "emergency_contact":
       return "Emergency contact";
     default:

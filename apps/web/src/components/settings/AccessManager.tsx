@@ -20,57 +20,57 @@ const permissionGroups: Record<string, { label: string; items: PermissionItem[] 
   medications: {
     label: "Medications",
     items: [
-      { key: "canViewMedications", label: "Can view medication schedule", roles: ["secondary_caregiver", "family_member", "doctor"] },
+      { key: "canViewMedications", label: "Can view medication schedule", roles: ["secondary_caregiver", "nurse", "family_member", "doctor"] },
       { key: "canManageMedications", label: "Can edit medication list", roles: ["secondary_caregiver"] },
-      { key: "canLogMedications", label: "Can mark medications as taken", roles: ["secondary_caregiver", "family_member"] },
+      { key: "canLogMedications", label: "Can mark medications as taken", roles: ["secondary_caregiver", "nurse", "family_member"] },
     ],
   },
   journal: {
     label: "Care Journal",
     items: [
-      { key: "canViewJournal", label: "Can view journal entries", roles: ["secondary_caregiver", "family_member", "doctor"] },
-      { key: "canLogJournal", label: "Can add journal entries", roles: ["secondary_caregiver", "family_member"] },
+      { key: "canViewJournal", label: "Can view journal entries", roles: ["secondary_caregiver", "nurse", "family_member", "doctor"] },
+      { key: "canLogJournal", label: "Can add journal entries", roles: ["secondary_caregiver", "nurse", "family_member"] },
       { key: "canAddClinicalNotes", label: "Can add clinical notes", roles: ["doctor"] },
     ],
   },
   vitals: {
     label: "Health Vitals",
     items: [
-      { key: "canViewVitals", label: "Can view vitals", roles: ["secondary_caregiver", "family_member", "doctor"] },
-      { key: "canViewVitalsRaw", label: "Can see exact numbers", roles: ["secondary_caregiver", "family_member", "doctor"] },
-      { key: "canLogVitals", label: "Can log vitals", roles: ["secondary_caregiver", "family_member"] },
+      { key: "canViewVitals", label: "Can view vitals", roles: ["secondary_caregiver", "nurse", "family_member", "doctor"] },
+      { key: "canViewVitalsRaw", label: "Can see exact numbers", roles: ["secondary_caregiver", "nurse", "family_member", "doctor"] },
+      { key: "canLogVitals", label: "Can log vitals", roles: ["secondary_caregiver", "nurse", "family_member"] },
     ],
   },
   documents: {
     label: "Documents",
     items: [
-      { key: "canViewDocuments", label: "Can view documents", roles: ["secondary_caregiver", "doctor"] },
-      { key: "canUploadDocuments", label: "Can upload documents", roles: ["secondary_caregiver"] },
+      { key: "canViewDocuments", label: "Can view documents", roles: ["secondary_caregiver", "nurse", "doctor"] },
+      { key: "canUploadDocuments", label: "Can upload documents", roles: ["secondary_caregiver", "nurse"] },
     ],
   },
   appointments: {
     label: "Appointments",
     items: [
-      { key: "canViewAppointments", label: "Can view appointments", roles: ["secondary_caregiver", "family_member", "doctor"] },
-      { key: "canManageAppointments", label: "Can add or update appointments", roles: ["secondary_caregiver"] },
+      { key: "canViewAppointments", label: "Can view appointments", roles: ["secondary_caregiver", "nurse", "family_member", "doctor"] },
+      { key: "canManageAppointments", label: "Can add or update appointments", roles: ["secondary_caregiver", "nurse"] },
     ],
   },
   family: {
     label: "Family Hub And Tasks",
     items: [
-      { key: "canViewFamily", label: "Can join family chat and activity", roles: ["secondary_caregiver", "family_member"] },
-      { key: "canViewTasks", label: "Can view tasks", roles: ["secondary_caregiver", "family_member"] },
-      { key: "canCompleteTasks", label: "Can complete assigned tasks", roles: ["secondary_caregiver", "family_member"] },
-      { key: "canManageTasks", label: "Can create or edit tasks", roles: ["secondary_caregiver"] },
+      { key: "canViewFamily", label: "Can join family chat and activity", roles: ["secondary_caregiver", "nurse", "family_member"] },
+      { key: "canViewTasks", label: "Can view tasks", roles: ["secondary_caregiver", "nurse", "family_member"] },
+      { key: "canCompleteTasks", label: "Can complete assigned tasks", roles: ["secondary_caregiver", "nurse", "family_member"] },
+      { key: "canManageTasks", label: "Can create or edit tasks", roles: ["secondary_caregiver", "nurse"] },
     ],
   },
   sensitive: {
     label: "Emergency And Sensitive Access",
     items: [
-      { key: "canViewEmergency", label: "Can view emergency protocol", roles: ["secondary_caregiver", "doctor"] },
-      { key: "canShareEmergency", label: "Can regenerate or share emergency tools", roles: ["secondary_caregiver"] },
+      { key: "canViewEmergency", label: "Can view emergency protocol", roles: ["secondary_caregiver", "nurse", "doctor"] },
+      { key: "canShareEmergency", label: "Can regenerate or share emergency tools", roles: ["secondary_caregiver", "nurse"] },
       { key: "canViewInsurance", label: "Can view insurance details", roles: ["secondary_caregiver"] },
-      { key: "canViewAiInsights", label: "Can view AI insights", roles: ["secondary_caregiver", "doctor"] },
+      { key: "canViewAiInsights", label: "Can view AI insights", roles: ["secondary_caregiver", "nurse", "doctor"] },
     ],
   },
 };

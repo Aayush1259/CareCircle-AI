@@ -168,6 +168,20 @@ const applyRolePermissionConstraints = (
     };
   }
 
+  if (accessRole === "nurse") {
+    return {
+      ...nextPermissions,
+      canManageMedications: false,
+      canManageFamily: false,
+      canEditPatient: false,
+      canExportData: false,
+      canAcceptInvites: false,
+      canViewInsurance: false,
+      canViewAuditLog: false,
+      canAddClinicalNotes: false,
+    };
+  }
+
   if (accessRole === "secondary_caregiver") {
     return {
       ...nextPermissions,
