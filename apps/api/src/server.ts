@@ -910,6 +910,10 @@ export const createServer = () => {
       return;
     }
 
+    // An account without saved choices gets the normal ones, so the settings pages always open.
+    if (!snapshot.settings.some((item) => item.userId === identity.viewerId)) {
+      snapshot.settings.push(buildDefaultSettings({ id: identity.viewerId }));
+    }
     runWithRequestScope(
       { snapshot, viewerId: identity.viewerId, patientId: snapshot.patients[0].id, timeZone: readTimeZone(request) },
       next,

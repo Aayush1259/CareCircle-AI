@@ -826,23 +826,18 @@ export const buildDemoSnapshot = (): AppSnapshot => {
     },
   ];
 
-  const settings: AppSettingsRecord[] = [
-    {
-      userId: viewer.id,
-      display: {
-        fontSize: "normal",
-        colorTheme: "teal",
-        dashboardLayout: "detailed",
-        highContrast: false,
-      },
-      updatedAt: isoDateTime(-1, 16),
-      helpLinks: [
-        { title: "How to use the dashboard", url: "https://www.loom.com/share/carecircle-dashboard" },
-        { title: "Uploading a document", url: "https://www.loom.com/share/carecircle-documents" },
-        { title: "Inviting family members", url: "https://www.loom.com/share/carecircle-family" },
-      ],
+  // Everyone has their own display choices, whichever patient they open.
+  const settings: AppSettingsRecord[] = users.map((user) => ({
+    userId: user.id,
+    display: {
+      fontSize: "normal",
+      colorTheme: "teal",
+      dashboardLayout: "detailed",
+      highContrast: false,
     },
-  ];
+    updatedAt: isoDateTime(-1, 16),
+    helpLinks: [],
+  }));
 
   return {
     users,
