@@ -217,7 +217,7 @@ export const AppShell = () => {
   };
 
   return (
-    <div className="min-h-screen min-h-[100svh] overflow-x-hidden bg-bg text-textPrimary selection:bg-brand/10 selection:text-brand">
+    <div className="min-h-screen min-h-[100svh] overflow-x-clip bg-bg text-textPrimary selection:bg-brand/10 selection:text-brand">
       <aside className="sidebar-scroll fixed left-0 top-0 hidden h-screen min-h-screen min-h-[100svh] w-[296px] overflow-y-auto border-r border-slate-100/90 bg-white/68 px-5 py-7 backdrop-blur-2xl lg:flex lg:flex-col">
         {/* Compact brand lockup. shrink-0: in this fixed-height flex column a shrinkable
             card with overflow-hidden was squeezed and clipped on laptop screens. Role and
@@ -312,9 +312,10 @@ export const AppShell = () => {
         </div>
       </aside>
 
-      <div className="min-w-0 overflow-x-hidden lg:pl-[296px]">
+      {/* clip, not hidden: hidden would also cut off the profile menu on short pages and stop the header from sticking. */}
+      <div className="min-w-0 overflow-x-clip lg:pl-[296px]">
         <header className="sticky top-0 z-40 border-b border-slate-100 bg-bg/85 backdrop-blur-2xl">
-          <div className="mx-auto flex w-full max-w-[1380px] min-w-0 items-center gap-2.5 px-3 py-3 sm:gap-4 sm:px-5 sm:py-4 xl:px-8">
+          <div className="mx-auto flex w-full max-w-[1280px] min-w-0 items-center gap-2.5 px-3 py-3 sm:gap-4 sm:px-5 sm:py-4 xl:px-8">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <div className="h-1.5 w-1.5 rounded-full bg-brand animate-pulse" />
