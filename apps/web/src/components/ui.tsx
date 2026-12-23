@@ -1,4 +1,4 @@
-import { forwardRef } from "react";
+import { forwardRef, useEffect, useId, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { HTMLMotionProps } from "framer-motion";
 import clsx from "clsx";
@@ -203,22 +203,62 @@ export const Toggle = ({
   </button>
 );
 
+const openWindows: Array<() => void> = [];
+
+/** Escape closes only the window on top. */
+export const useCloseOnEscape = (open: boolean, onClose: () => void) => {
+  const latest = useRef(onClose);
+  latest.current = onClose;
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = () => latest.current();
+    openWindows.push(close);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && openWindows.at(-1) === close) {
+        event.stopImmediatePropagation();
+        close();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      openWindows.splice(openWindows.indexOf(close), 1);
+    };
+  }, [open]);
+};
+
 export const Modal = ({
   open,
   title,
   onClose,
   children,
   className,
+  onTop,
 }: {
   open: boolean;
   title: string;
   onClose: () => void;
   children: React.ReactNode;
   className?: string;
-}) => (
+  /** Shows above other open windows, such as the chat. */
+  onTop?: boolean;
+}) => {
+  const titleId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+  useCloseOnEscape(open, onClose);
+
+  // Keyboard and screen-reader users start inside the window and go back where they were.
+  useEffect(() => {
+    if (!open) return undefined;
+    const before = document.activeElement as HTMLElement | null;
+    if (!panelRef.current?.contains(before)) panelRef.current?.focus();
+    return () => before?.focus?.();
+  }, [open]);
+
+  return (
   <AnimatePresence>
     {open ? (
-      <div className="fixed inset-0 z-[100] flex items-end justify-center p-3 sm:items-center sm:p-6">
+      <div className={cn("fixed inset-0 z-[100] flex items-end justify-center p-3 sm:items-center sm:p-6", onTop && "z-[11000]")}>
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -227,18 +267,23 @@ export const Modal = ({
           onClick={onClose}
         />
         <motion.div
+          ref={panelRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
+          tabIndex={-1}
           initial={{ opacity: 0, scale: 0.95, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 10 }}
           transition={{ type: "spring", damping: 25, stiffness: 300 }}
           className={cn(
-            "relative flex max-h-[calc(100svh-0.75rem)] w-full max-w-2xl flex-col overflow-hidden rounded-[1.8rem] border border-white/80 bg-[linear-gradient(180deg,rgba(255,255,255,0.92),rgba(255,255,255,0.78))] shadow-[0_34px_70px_-34px_rgba(15,23,42,0.32)] backdrop-blur-2xl sm:max-h-[88vh] sm:rounded-[2.5rem]",
+            "relative flex outline-none max-h-[calc(100svh-0.75rem)] w-full max-w-2xl flex-col overflow-hidden rounded-[1.8rem] border border-white/80 bg-[linear-gradient(180deg,rgba(255,255,255,0.92),rgba(255,255,255,0.78))] shadow-[0_34px_70px_-34px_rgba(15,23,42,0.32)] backdrop-blur-2xl sm:max-h-[88vh] sm:rounded-[2.5rem]",
             className
           )}
           onClick={(e) => e.stopPropagation()}
         >
           <div className="flex items-center justify-between gap-4 border-b border-white/80 bg-white/35 px-4 py-4 backdrop-blur-xl sm:px-8 sm:py-7">
-            <h3 className="min-w-0 text-balance font-['Outfit'] text-xl font-bold text-textPrimary sm:text-2xl">{title}</h3>
+            <h3 id={titleId} className="min-w-0 text-balance font-['Outfit'] text-xl font-bold text-textPrimary sm:text-2xl">{title}</h3>
             <button
               type="button"
               className="shrink-0 rounded-full p-2.5 text-textSecondary transition-colors hover:bg-white/80"
@@ -254,7 +299,8 @@ export const Modal = ({
       </div>
     ) : null}
   </AnimatePresence>
-);
+  );
+};
 
 export const EmptyState = ({ title, description }: { title: string; description: string }) => (
   <div className="section-well border-2 border-dashed border-slate-200/80 text-center sm:p-12">

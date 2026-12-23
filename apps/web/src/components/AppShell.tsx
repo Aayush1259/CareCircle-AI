@@ -25,7 +25,7 @@ import type { PatientCapability, UserRole } from "@carecircle/shared";
 import { calcAge, relativeTime, sentenceCase } from "@/lib/format";
 import { useAppData } from "@/context/AppDataContext";
 import { resolveViewerRole, roleAllowedPaths, roleHomePath, roleLabel } from "@/lib/roles";
-import { Badge, Button, Modal, cn } from "./ui";
+import { Badge, Button, Modal, cn, useCloseOnEscape } from "./ui";
 import { CareChatAssistant } from "./CareChatAssistant";
 
 interface NavigationItem {
@@ -118,13 +118,8 @@ export const AppShell = () => {
     setProfileOpen(false);
   };
 
-  useEffect(() => {
-    if (!bootstrap) return;
-    if (location.pathname.startsWith("/care-chat")) {
-      setChatOpen(true);
-      navigate(roleHomePath(viewerRole), { replace: true });
-    }
-  }, [bootstrap, location.pathname, navigate, viewerRole]);
+  useCloseOnEscape(chatOpen, () => setChatOpen(false));
+  useCloseOnEscape(profileOpen, () => setProfileOpen(false));
 
   useEffect(() => {
     if (!bootstrap) return;
