@@ -9,6 +9,7 @@ import {
   type AppSnapshot,
   type BootstrapPayload,
   type DashboardSummary,
+  type PatientRecord,
   type FamilyMessageRecord,
   type FeedbackRecord,
   type PendingEmailUpdateRecord,
@@ -66,7 +67,11 @@ const redactFamilyVital = (record: AppSnapshot["healthVitals"][number]) => ({
   painLevel: undefined,
 });
 
-const buildBootstrapFamilyMembers = () => {
+/** Insurance details are shown only to people allowed to see them. */
+export const visiblePatient = (patient: PatientRecord, access: PatientAccessRecord | null): PatientRecord =>
+  access?.permissions.canViewInsurance ? patient : { ...patient, insuranceProvider: "", insuranceId: "" };
+
+export const buildFamilyRoster = () => {
   const currentState = resolveState();
   const patient = getPatient();
   const familyMembers = currentState.patientAccess
@@ -109,7 +114,10 @@ const buildBootstrapFamilyMembers = () => {
     }
   }
 
-  return familyMembers;
+  // An invite link lets someone in, so only people who manage the care team receive it.
+  return getViewerCapabilities().includes("manage_family")
+    ? familyMembers
+    : familyMembers.map((member) => ({ ...member, inviteToken: "" }));
 };
 
 export const getState = () => stateProxy;
@@ -254,7 +262,12 @@ export const getBootstrapPayload = (): BootstrapPayload => {
         .filter((userId): userId is string => Boolean(userId)),
     ],
   );
-  const patientAccess = currentState.patientAccess.filter((record) => record.patientId === patient.id);
+  const patientAccess = currentState.patientAccess
+    .filter(
+      (record) =>
+        record.patientId === patient.id && (capabilities.includes("manage_family") || record.userId === viewer.id),
+    )
+    .map((record) => (capabilities.includes("manage_family") ? record : { ...record, inviteToken: "" }));
   const medications = permissions?.canViewMedications
     ? currentState.medications
         .filter((item) => item.patientId === patient.id)
@@ -312,8 +325,8 @@ export const getBootstrapPayload = (): BootstrapPayload => {
 
   return {
     viewer,
-    patient: permissions?.canViewInsurance ? patient : { ...patient, insuranceProvider: "", insuranceId: "" },
-    viewerAccess,
+    patient: visiblePatient(patient, viewerAccess),
+    viewerAccess: viewerAccess && { ...viewerAccess, inviteToken: "" },
     patientAccess,
     capabilities,
     permissions,
@@ -323,7 +336,7 @@ export const getBootstrapPayload = (): BootstrapPayload => {
     },
     data: {
       users: currentState.users.filter((user) => rosterUserIds.has(user.id)),
-      patients: [permissions?.canViewInsurance ? patient : { ...patient, insuranceProvider: "", insuranceId: "" }],
+      patients: [visiblePatient(patient, viewerAccess)],
       patientAccess,
       medications,
       medicationLogs,
@@ -331,7 +344,7 @@ export const getBootstrapPayload = (): BootstrapPayload => {
       documents,
       appointments,
       familyMembers:
-        permissions?.canViewFamily && viewerAccess?.accessRole !== "doctor" ? buildBootstrapFamilyMembers() : [],
+        permissions?.canViewFamily && viewerAccess?.accessRole !== "doctor" ? buildFamilyRoster() : [],
       familyMessages:
         permissions?.canViewFamily && viewerAccess?.accessRole !== "doctor"
           ? getFamilyMessages().filter((item) => item.patientId === patient.id)
@@ -352,7 +365,9 @@ export const getBootstrapPayload = (): BootstrapPayload => {
       settings: currentState.settings.filter((item) => item.userId === viewer.id),
       securityAuditLogs: permissions?.canViewAuditLog
         ? currentState.securityAuditLogs.filter((item) => item.patientId === patient.id).slice(0, 25)
-        : currentState.securityAuditLogs.filter((item) => item.userId === viewer.id).slice(0, 25),
+        : currentState.securityAuditLogs
+            .filter((item) => item.userId === viewer.id && item.patientId === patient.id)
+            .slice(0, 25),
     },
   };
 };

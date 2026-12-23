@@ -17,7 +17,6 @@ import type {
   ActivityReactionRecord,
 } from "@carecircle/shared";
 import {
-  buildFamilyMemberFromAccessRecord,
   buildPatientAccessRecord,
   derivePatientAccessLevel,
   hasCapability,
@@ -31,18 +30,18 @@ import {
   addFamilyMessage,
   addFeedbackRecord,
   addPendingEmailUpdate,
+  buildFamilyRoster,
   getBootstrapPayload,
   getDashboardSummary,
-  getFamilyMessages,
   getPendingEmailUpdateByToken,
   getPatient,
   getState,
   getViewer,
-  getViewerById,
   getViewerAccess,
   nextId,
   runWithRequestScope,
   updateFamilyMessage,
+  visiblePatient,
 } from "./store";
 import { aiService } from "./services/ai";
 import { AiUnavailableError, limits, takeSlot } from "./services/limits";
@@ -101,50 +100,10 @@ const optionalNumber = (value: unknown) => {
   return Number.isFinite(parsed) ? parsed : undefined;
 };
 
-const buildFamilyRoster = () => {
-  const patient = getPatient();
-  const roster = getState().patientAccess
-    .filter((record) => record.patientId === patient.id)
-    .map((record) =>
-      buildFamilyMemberFromAccessRecord(record, {
-        photoUrl: getViewerById(record.userId ?? "")?.photoUrl,
-        lastActive: getViewerById(record.userId ?? "")?.lastLogin ?? record.lastActive,
-      }),
-    )
-    .filter((record): record is NonNullable<typeof record> => Boolean(record));
+/** What this person may see of the open record. Every list and AI request uses it, so role rules live in one place. */
+const visibleData = () => getBootstrapPayload().data;
 
-  if (!roster.some((member) => member.userId === patient.userId)) {
-    const owner = getViewerById(patient.userId);
-    if (owner) {
-      const ownerAccess = buildPatientAccessRecord({
-        id: `access_${owner.id}_${patient.id}`,
-        patientId: patient.id,
-        userId: owner.id,
-        email: owner.email,
-        name: owner.name,
-        accessRole: "primary_caregiver",
-        accessLevel: "full_access",
-        permissions: normalizePatientPermissions("primary_caregiver", "full_access"),
-        invitedBy: owner.id,
-        joinStatus: "active",
-        inviteToken: `owner_${patient.id}`,
-        createdAt: patient.createdAt,
-        acceptedAt: patient.createdAt,
-        lastActive: owner.lastLogin,
-      });
-      const ownerRosterEntry = buildFamilyMemberFromAccessRecord(ownerAccess, {
-        photoUrl: owner.photoUrl,
-        lastActive: owner.lastLogin,
-        acceptedAt: patient.createdAt,
-      });
-      if (ownerRosterEntry) {
-        roster.unshift(ownerRosterEntry);
-      }
-    }
-  }
-
-  return roster;
-};
+const viewerPatient = () => visiblePatient(getPatient(), getViewerAccess());
 
 const normalizeInviteRole = (value?: string): PatientAccessRecord["accessRole"] => {
   const normalized = normalizePatientAccessRole(value);
@@ -856,7 +815,7 @@ export const createServer = () => {
       featureFlags,
       googleAuthEnabled: buildAppConfig().googleAuthEnabled,
       viewer: getViewer(),
-      patient: getPatient(),
+      patient: viewerPatient(),
     });
   });
 
@@ -969,13 +928,13 @@ export const createServer = () => {
   app.post(
     "/api/dashboard/briefing",
     asyncHandler(async (_request, response) => {
-      const patient = getPatient();
+      const data = visibleData();
       const briefing = await aiService.dailyBriefing(
-        patient,
-        state.medications,
-        state.appointments,
-        state.careJournal.slice(0, 5),
-        state.tasks,
+        getPatient(),
+        data.medications,
+        data.appointments,
+        data.careJournal.slice(0, 5),
+        data.tasks,
       );
       response.json({ briefing });
     }),
@@ -983,7 +942,8 @@ export const createServer = () => {
 
   app.get("/api/medications", (_request, response) => {
     if (!requireCapability(response, "view_medications", "You do not have access to this medication list.")) return;
-    response.json({ medications: state.medications, logs: state.medicationLogs });
+    const { medications, medicationLogs } = visibleData();
+    response.json({ medications, logs: medicationLogs });
   });
 
   app.post(
@@ -1149,7 +1109,7 @@ export const createServer = () => {
 
   app.get("/api/journal", (_request, response) => {
     if (!requireCapability(response, "view_journal", "You do not have access to this care journal.")) return;
-    response.json({ entries: state.careJournal });
+    response.json({ entries: visibleData().careJournal });
   });
 
   app.post("/api/journal", asyncHandler(async (request, response) => {
@@ -1220,7 +1180,7 @@ export const createServer = () => {
   app.get("/api/documents", asyncHandler(async (_request, response) => {
     if (!requireCapability(response, "view_documents", "You do not have access to patient documents.")) return;
     await persistenceService.hydrateDocumentsForPatient(getPatient().id);
-    response.json({ documents: state.documents });
+    response.json({ documents: visibleData().documents });
   }));
 
   app.post(
@@ -1381,7 +1341,7 @@ export const createServer = () => {
 
   app.get("/api/appointments", (_request, response) => {
     if (!requireCapability(response, "view_appointments", "You do not have access to appointments for this patient.")) return;
-    response.json({ appointments: state.appointments });
+    response.json({ appointments: visibleData().appointments });
   });
 
   app.post("/api/appointments", asyncHandler(async (request, response) => {
@@ -1483,15 +1443,16 @@ export const createServer = () => {
 
   app.post("/api/appointments/:id/prep-summary-email", asyncHandler(async (request, response) => {
     if (!requireCapability(response, "view_appointments", "You do not have permission to email appointment prep summaries.")) return;
-    const appointment = state.appointments.find((item) => item.id === request.params.id);
+    const data = visibleData();
+    const appointment = data.appointments.find((item) => item.id === request.params.id);
     if (!appointment) {
       response.status(404).json({ message: "Appointment not found." });
       return;
     }
 
-    const relevantJournal = state.careJournal.slice(0, 3);
-    const medications = state.medications.filter((item) => item.isActive);
-    const recentVitals = state.healthVitals.slice(0, 3);
+    const relevantJournal = data.careJournal.slice(0, 3);
+    const medications = data.medications.filter((item) => item.isActive);
+    const recentVitals = data.healthVitals.slice(0, 3);
     const emailHtml = `
       <h1>Appointment prep summary</h1>
       <p><strong>Patient:</strong> ${getPatient().name}</p>
@@ -1550,7 +1511,7 @@ export const createServer = () => {
 
   app.get("/api/vitals", (_request, response) => {
     if (!requireCapability(response, "view_vitals", "You do not have access to health vitals for this patient.")) return;
-    response.json({ vitals: state.healthVitals });
+    response.json({ vitals: visibleData().healthVitals });
   });
 
   app.post("/api/vitals", asyncHandler(async (request, response) => {
@@ -1609,11 +1570,12 @@ export const createServer = () => {
 
   app.get("/api/family", (_request, response) => {
     if (!requireCapability(response, "view_family", "You do not have access to the family hub.")) return;
+    const { activityEvents, activityReactions, familyMessages } = visibleData();
     response.json({
       familyMembers: buildFamilyRoster(),
-      feed: state.activityEvents,
-      reactions: state.activityReactions,
-      messages: getFamilyMessages(),
+      feed: activityEvents,
+      reactions: activityReactions,
+      messages: familyMessages,
     });
   });
 
@@ -1797,7 +1759,7 @@ export const createServer = () => {
   app.get("/api/family/messages", (_request, response) => {
     if (!requireCapability(response, "view_family", "You do not have access to the family chat.")) return;
     response.json({
-      messages: getFamilyMessages(),
+      messages: visibleData().familyMessages,
       typing: [],
     });
   });
@@ -1853,7 +1815,7 @@ export const createServer = () => {
 
   app.get("/api/tasks", (_request, response) => {
     if (!requireCapability(response, "view_tasks", "You do not have access to the care board.")) return;
-    response.json({ tasks: state.tasks });
+    response.json({ tasks: visibleData().tasks });
   });
 
   app.post("/api/tasks", asyncHandler(async (request, response) => {
@@ -1983,13 +1945,13 @@ export const createServer = () => {
 
   app.get("/api/emergency", (_request, response) => {
     if (!requireCapability(response, "view_emergency", "You do not have access to emergency tools.")) return;
-    response.json({ protocols: state.emergencyProtocols, patient: getPatient() });
+    response.json({ protocols: state.emergencyProtocols, patient: viewerPatient() });
   });
 
   app.get("/api/emergency/patient-card", (_request, response) => {
     if (!requireCapability(response, "view_emergency", "You do not have permission to view the emergency patient card.")) return;
     response.json({
-      patient: getPatient(),
+      patient: viewerPatient(),
       medications: state.medications.filter((item) => item.isActive),
       familyMembers: buildFamilyRoster(),
     });
@@ -2089,7 +2051,8 @@ export const createServer = () => {
 
   app.get("/api/care-chat/sessions", (_request, response) => {
     if (!requireCapability(response, "view_dashboard", "You do not have access to CareCircle AI chat.")) return;
-    response.json({ sessions: state.chatSessions, messages: state.chatMessages });
+    const { chatSessions, chatMessages } = visibleData();
+    response.json({ sessions: chatSessions, messages: chatMessages });
   });
 
   app.post("/api/care-chat/sessions", asyncHandler(async (request, response) => {
@@ -2110,12 +2073,16 @@ export const createServer = () => {
 
   app.get("/api/care-chat/sessions/:id/messages", (request, response) => {
     if (!requireCapability(response, "view_dashboard", "You do not have access to CareCircle AI chat.")) return;
-    response.json({ messages: state.chatMessages.filter((message) => message.sessionId === request.params.id) });
+    if (!state.chatSessions.some((item) => item.id === request.params.id && item.userId === getViewer().id)) {
+      response.status(404).json({ message: "Chat session not found." });
+      return;
+    }
+    response.json({ messages: visibleData().chatMessages.filter((message) => message.sessionId === request.params.id) });
   });
 
   app.post("/api/care-chat/sessions/:id/messages", asyncHandler(async (request, response) => {
     if (!requireCapability(response, "view_dashboard", "You do not have access to CareCircle AI chat.")) return;
-    const session = state.chatSessions.find((item) => item.id === request.params.id);
+    const session = state.chatSessions.find((item) => item.id === request.params.id && item.userId === getViewer().id);
     if (!session) {
       response.status(404).json({ message: "Chat session not found." });
       return;
@@ -2133,11 +2100,12 @@ export const createServer = () => {
     };
     state.chatMessages.push(userMessage);
 
+    const data = visibleData();
     const reply = await aiService.careChatReply({
       patient: getPatient(),
       prompt,
-      recentJournal: state.careJournal.slice(0, 3),
-      medications: state.medications.filter((item) => item.isActive),
+      recentJournal: data.careJournal.slice(0, 3),
+      medications: data.medications.filter((item) => item.isActive),
     });
 
     const assistantMessage = {
@@ -2172,10 +2140,10 @@ export const createServer = () => {
   app.get("/api/settings", (_request, response) => {
     response.json({
       viewer: getViewer(),
-      patient: getPatient(),
+      patient: viewerPatient(),
       settings: state.settings.find((item) => item.userId === getViewer().id),
-      notifications: state.notifications,
-      securityAuditLogs: state.securityAuditLogs.slice(0, 25),
+      notifications: visibleData().notifications,
+      securityAuditLogs: visibleData().securityAuditLogs,
     });
   });
 
