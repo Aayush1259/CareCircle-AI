@@ -886,14 +886,15 @@ export const createServer = () => {
         account?: { name: string; email: string; role: "caregiver" | "family_member" | "doctor" };
         patient?: { name: string; dateOfBirth: string; conditions: string[]; doctorName: string; doctorPhone: string };
         medication?: Partial<MedicationRecord>;
-        familyInvite?: { name?: string; email: string; relationship?: string };
+        familyInvite?: { name?: string; email: string; role?: string };
       };
+      if (!requireCapability(response, "edit_patient", "Only the primary caregiver can set up this record.")) return;
 
-      if (account?.name && account.email) {
+      // The email and role stay as they are. Changing the email needs a confirmation link, because invites depend on it.
+      if (hasText(account?.name)) {
         const viewer = getViewer();
-        viewer.name = account.name;
-        viewer.email = account.email;
-        viewer.role = account.role;
+        viewer.name = trimmedText(account?.name);
+        await persistenceService.persistUser(viewer);
       }
 
       if (patient?.name && patient.dateOfBirth) {
@@ -904,10 +905,12 @@ export const createServer = () => {
         activePatient.secondaryConditions = patient.conditions?.slice(1) ?? activePatient.secondaryConditions;
         activePatient.primaryDoctorName = patient.doctorName || activePatient.primaryDoctorName;
         activePatient.primaryDoctorPhone = patient.doctorPhone || activePatient.primaryDoctorPhone;
+        activePatient.updatedAt = new Date().toISOString();
+        await persistenceService.persistPatient(activePatient);
       }
 
       if (medication?.name && medication.doseAmount && medication.timesOfDay) {
-        state.medications.unshift({
+        const added: MedicationRecord = {
           id: nextId("medication"),
           patientId: getPatient().id,
           name: medication.name,
@@ -929,7 +932,9 @@ export const createServer = () => {
           pharmacyPhone: medication.pharmacyPhone ?? "",
           isActive: true,
           createdAt: new Date().toISOString(),
-        });
+        };
+        state.medications.unshift(added);
+        await persistenceService.persistMedication(added);
       }
 
       if (familyInvite?.email) {

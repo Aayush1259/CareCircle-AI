@@ -129,7 +129,7 @@ export const OnboardingPage = () => {
             <Input value={form.name} placeholder="Example: Sarah Martinez" onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} />
           </Field>
           <Field label="Email address">
-            <Input type="email" value={form.email} placeholder="Example: sarah@email.com" onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))} />
+            <Input type="email" value={form.email} readOnly title="You can change your email in Settings." />
           </Field>
           <Field label="Password">
             <div className="flex flex-col gap-3 sm:flex-row">
