@@ -2,6 +2,12 @@ import { jsPDF } from "jspdf";
 import JSZip from "jszip";
 import type { DocumentRecord, EmergencyProtocolRecord, MedicationRecord, PatientRecord } from "@carecircle/shared";
 
+/** Excel runs a cell that starts with one of these as a formula, so typed text gets a ' in front. */
+const plainCell = (value: unknown) => {
+  const text = String(value ?? "");
+  return /^\s*[=+\-@]/.test(text) && Number.isNaN(Number(text)) ? `'${text}` : text;
+};
+
 export const exportService = {
   buildCsv(rows: Array<Record<string, unknown>>) {
     if (rows.length === 0) return "";
@@ -10,7 +16,7 @@ export const exportService = {
     rows.forEach((row) => {
       lines.push(
         headers
-          .map((key) => `"${String(row[key] ?? "").replaceAll('"', '""')}"`)
+          .map((key) => `"${plainCell(row[key]).replaceAll('"', '""')}"`)
           .join(","),
       );
     });
