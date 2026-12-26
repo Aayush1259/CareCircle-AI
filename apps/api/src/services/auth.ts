@@ -55,6 +55,7 @@ interface PasswordResetRequest {
 
 interface PasswordResetTokenRecord {
   email: string;
+  authUserId?: string;
   expiresAt: number;
 }
 
@@ -468,18 +469,23 @@ export const authService = {
       throw new AuthError(400, "Please enter the email address for your account.");
     }
 
-    if (!hasAccount(normalizedEmail)) {
-      throw new AuthError(400, "We could not find an account with that email address.");
-    }
+    // The same answer either way, so nobody can use this page to find out who has an account.
+    const answer = { message: "If that email has an account, a reset link is on its way." };
+    const viewer =
+      getState().users.find((user) => user.email.toLowerCase() === normalizedEmail) ??
+      (await persistenceService.loadUserByAuthIdentity(null, normalizedEmail));
+    if (!viewer) return answer;
 
     const token = nextId("reset");
     passwordResetTokens.set(token, {
       email: normalizedEmail,
+      authUserId: viewer.authUserId,
       expiresAt: Date.now() + passwordResetLifetimeMs,
     });
 
     const resetLink = getPasswordResetLink(token);
-    await emailService.send(
+    // Not waited for: a slower answer would also give away that the account exists.
+    void emailService.send(
       normalizedEmail,
       "Reset your CareCircle password",
       `
@@ -493,9 +499,9 @@ export const authService = {
           If you did not ask for this, you can safely ignore this email.
         </p>
       `,
-    );
+    ).catch((error) => console.error("Reset email was not sent:", error instanceof Error ? error.message : "unknown error"));
 
-    return { message: "Reset link sent. Check your inbox." };
+    return answer;
   },
 
   async confirmPasswordReset(token: string, password: string) {
@@ -514,17 +520,14 @@ export const authService = {
     }
 
     const normalizedEmail = normalizeEmail(record.email);
-    await setLocalPassword(normalizedEmail, password.trim());
-
-    const viewer = getState().users.find((user) => user.email.toLowerCase() === normalizedEmail);
-    if (viewer && featureFlags.supabaseEnabled && supabaseAdmin && viewer.authUserId) {
-      try {
-        await supabaseAdmin.auth.admin.updateUserById(viewer.authUserId, {
-          password: password.trim(),
-        });
-      } catch (error) {
-        console.warn("Unable to update Supabase password during reset:", error);
+    if (supabaseAdmin && record.authUserId && !isBuiltInDemoAccount(normalizedEmail)) {
+      const { error } = await supabaseAdmin.auth.admin.updateUserById(record.authUserId, { password: password.trim() });
+      if (error) {
+        console.error("Password was not changed:", error.message);
+        throw new AuthError(400, "We could not change your password. Please try a different one, or ask for a new link.");
       }
+    } else {
+      await setLocalPassword(normalizedEmail, password.trim());
     }
 
     passwordResetTokens.delete(token);

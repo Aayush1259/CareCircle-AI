@@ -26,7 +26,7 @@ export const ForgotPasswordPage = () => {
       <Card className="w-full max-w-xl panel-pad">
         <p className="eyebrow">Account recovery</p>
         <h1 className="mt-2 text-3xl font-bold text-textPrimary">Reset your password</h1>
-        <p className="mt-2 text-base text-textSecondary">We'll send a reset link to the email address on the account.</p>
+        <p className="mt-2 text-base text-textSecondary">If the email has an account, we'll send a reset link to it.</p>
 
         <form className="mt-6 grid gap-4" onSubmit={handleSubmit}>
           <Field label="Email address">

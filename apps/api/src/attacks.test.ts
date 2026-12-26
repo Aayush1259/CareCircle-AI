@@ -55,3 +55,22 @@ it("keeps your own password when you change your email", async () => {
   expect(await signIn("ana.new@example.com", "Demo1234!")).toBeUndefined();
   expect(await signIn("ana.new@example.com", "Long-pass-1")).toBeTruthy();
 });
+
+it("does not say which emails have an account", async () => {
+  const send = vi.spyOn(emailService, "send");
+  const ask = (email: string) => request(app).post("/api/auth/password-reset/request").send({ email });
+  const known = await ask("demo@carecircle.ai");
+  expect(send).toHaveBeenCalledTimes(1);
+  const unknown = await ask("nobody@example.com");
+  expect(send).toHaveBeenCalledTimes(1);
+  expect([unknown.status, unknown.body]).toEqual([known.status, known.body]);
+});
+
+it("lets a reset link work once", async () => {
+  const send = vi.spyOn(emailService, "send");
+  await request(app).post("/api/auth/password-reset/request").send({ email: "demo@carecircle.ai" });
+  const token = decodeURIComponent(/token=([^"]+)"/.exec(send.mock.calls[0][2])![1]);
+  const confirm = (password: string) => request(app).post("/api/auth/password-reset/confirm").send({ token, password });
+  expect((await confirm("Demo1234!")).status).toBe(200);
+  expect((await confirm("Another-1")).status).toBe(400);
+});
