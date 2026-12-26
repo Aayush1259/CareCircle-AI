@@ -183,7 +183,6 @@ Verified locally with:
 - [Deployment guide](./docs/DEPLOYMENT_GUIDE.md)
 - [Supabase setup guide](./docs/SUPABASE_SETUP_GUIDE.md)
 - [Secrets and GitHub setup](./docs/SECRETS_AND_GITHUB_SETUP.md)
-- [Prompt history and issue log](./docs/PROMPT_HISTORY_AND_ISSUE_LOG.md)
 
 ## Recent hardening
 

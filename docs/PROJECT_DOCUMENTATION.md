@@ -6,12 +6,6 @@ CareCircle AI is a full-stack caregiving command center designed for family care
 
 The target user is intentionally non-technical. Every screen is meant to feel understandable in under 10 seconds, especially for a caregiver under stress.
 
-## Canonical build prompt
-
-The current authoritative build prompt for this repository is documented in [FINAL_PRODUCTION_BUILD_PROMPT.md](./FINAL_PRODUCTION_BUILD_PROMPT.md).
-
-It is adapted to the actual monorepo and secure secret model used in this project.
-
 ## Product Purpose
 
 CareCircle AI exists to reduce caregiver overload. Instead of forcing a family to juggle notes, chat threads, pill bottles, insurance paperwork, and memory, the product tries to turn the most important care tasks into a guided, readable system.
