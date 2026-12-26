@@ -51,7 +51,7 @@ import { AiConsentError, emergencyReply, runWithAiConsent } from "./services/gua
 import { AiUnavailableError, limits, takeSlot } from "./services/limits";
 import { PatientAccessError } from "./services/accessError";
 import { AuthError, authService, buildDefaultSettings } from "./services/auth";
-import { documentService } from "./services/documents";
+import { documentService, realFileType } from "./services/documents";
 import { emailService } from "./services/email";
 import { exportService } from "./services/export";
 import {
@@ -454,7 +454,7 @@ const sanitizeFileName = (value: string) => value.replace(/[^a-zA-Z0-9._-]+/g, "
 
 const createPublicUploadUrl = async (file?: Express.Multer.File) => {
   if (!file) return "/demo/uploaded-document";
-  if (!supabaseAdmin) return `/uploads/${Date.now()}-${file.originalname}`;
+  if (!supabaseAdmin) return `/uploads/${Date.now()}-${sanitizeFileName(file.originalname)}`;
 
   const filePath = `uploads/${getViewer().id}/${Date.now()}-${sanitizeFileName(file.originalname)}`;
   await supabaseAdmin.storage.from(env.storageBucket).upload(filePath, file.buffer, {
@@ -1037,10 +1037,12 @@ export const createServer = () => {
         return;
       }
 
-      if (!["image/jpeg", "image/png", "image/webp"].includes(request.file.mimetype)) {
+      const imageType = realFileType(request.file.buffer);
+      if (!imageType || !["image/jpeg", "image/png", "image/webp"].includes(imageType)) {
         sendValidationError(response, "Please choose a JPEG, PNG, or WebP image.");
         return;
       }
+      request.file.mimetype = imageType;
 
       const fileUrl = await createPublicUploadUrl(request.file);
       response.status(201).json({ fileUrl });
@@ -1386,6 +1388,12 @@ export const createServer = () => {
         sendValidationError(response, "Please choose a document before uploading.");
         return;
       }
+      const documentType = realFileType(request.file.buffer);
+      if (!documentType || !["application/pdf", "image/jpeg", "image/png"].includes(documentType)) {
+        sendValidationError(response, "Please choose a PDF, JPEG or PNG file.");
+        return;
+      }
+      request.file.mimetype = documentType;
       const { fileUrl, storagePath } = await createSecureDocumentReference(request.file);
       const body = request.body as { category?: DocumentRecord["documentCategory"]; documentDate?: string };
       const document: DocumentRecord = {
@@ -2726,6 +2734,14 @@ export const createServer = () => {
 
     if (error instanceof AiUnavailableError) {
       response.status(503).json({ message: error.message });
+      return;
+    }
+
+    if (error instanceof multer.MulterError) {
+      const tooBig = error.code === "LIMIT_FILE_SIZE";
+      response.status(tooBig ? 413 : 400).json({
+        message: tooBig ? "That file is too big. Please choose one under 20 MB." : "Please choose one file to upload.",
+      });
       return;
     }
 
