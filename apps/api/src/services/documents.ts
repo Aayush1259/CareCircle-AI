@@ -1,8 +1,12 @@
-import pdfParse from "pdf-parse";
+import { createRequire } from "node:module";
+import { Worker } from "node:worker_threads";
 import Tesseract from "tesseract.js";
 import type { Express } from "express";
 
 const OCR_LIMIT_MS = 60_000;
+const PDF_LIMIT_MS = 20_000;
+const PDF_MEMORY_MB = 256;
+const PDF_MAX_CHARS = 1_000_000;
 
 /** Files are read one at a time, so a pile of uploads cannot use up the server's memory. */
 let queue: Promise<unknown> = Promise.resolve();
@@ -43,6 +47,39 @@ const readPicture = async (buffer: Buffer) => {
   }
 };
 
+/**
+ * Reads a PDF in its own thread. A small file can hold a huge amount of text, and reading it in the
+ * main thread makes every other visitor wait. The thread has its own memory limit, so a file made to
+ * use up memory ends the thread and not the server.
+ */
+const PDF_THREAD = `
+const { parentPort, workerData } = require("node:worker_threads");
+require(workerData.reader)(workerData.file).then(
+  (result) => parentPort.postMessage({ text: String(result.text || "").slice(0, workerData.maxChars) }),
+  () => parentPort.postMessage({ failed: true }),
+);`;
+const pdfReader = createRequire(import.meta.url).resolve("pdf-parse/lib/pdf-parse.js");
+
+const readPdf = async (buffer: Buffer) => {
+  const thread = new Worker(PDF_THREAD, {
+    eval: true,
+    // A small Buffer shares memory with other data, which this reader gets wrong, so it gets its own copy.
+    workerData: { reader: pdfReader, file: new Uint8Array(buffer), maxChars: PDF_MAX_CHARS },
+    resourceLimits: { maxOldGenerationSizeMb: PDF_MEMORY_MB },
+  });
+  const work = new Promise<string>((resolve, reject) => {
+    const failed = () => reject(new Error("This PDF could not be read."));
+    thread.once("message", (reply: { text?: string; failed?: boolean }) => (reply.failed ? failed() : resolve(reply.text ?? "")));
+    thread.once("error", failed);
+    thread.once("exit", failed);
+  });
+  try {
+    return await withTimeLimit(work, PDF_LIMIT_MS, () => thread.terminate());
+  } finally {
+    await thread.terminate();
+  }
+};
+
 export const documentService = {
   async extractText(file?: Express.Multer.File) {
     if (!file) {
@@ -51,8 +88,7 @@ export const documentService = {
 
     const mime = file.mimetype.toLowerCase();
     if (mime.includes("pdf")) {
-      const parsed = await pdfParse(file.buffer);
-      return parsed.text || "PDF uploaded but no text was extracted.";
+      return (await oneAtATime(() => readPdf(file.buffer))) || "PDF uploaded but no text was extracted.";
     }
 
     if (mime.includes("png") || mime.includes("jpg") || mime.includes("jpeg")) {
