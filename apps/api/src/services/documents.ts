@@ -37,6 +37,8 @@ const withTimeLimit = async <T>(work: Promise<T>, ms: number, cancel: () => unkn
 const readPicture = async (buffer: Buffer) => {
   // Without an errorHandler, one broken picture throws outside every try/catch and shuts the server down.
   const worker = await Tesseract.createWorker("eng", 1, { errorHandler: () => undefined });
+  // The library does not listen for its own thread dying, which would also end the server.
+  (worker as unknown as { worker: Worker }).worker.on("error", () => undefined);
   try {
     const result = await withTimeLimit(worker.recognize(buffer), OCR_LIMIT_MS, () => worker.terminate());
     return result.data.text;
