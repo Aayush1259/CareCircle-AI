@@ -12,7 +12,7 @@ import type {
   UserRecord,
   UserRole,
 } from "@carecircle/shared";
-import { demoAccounts } from "@carecircle/shared";
+import { demoAccounts, isDemoAccount } from "@carecircle/shared";
 import { env, featureFlags } from "../env";
 import { getState, getViewer, nextId, visiblePatient } from "../store";
 import { emailService } from "./email";
@@ -31,7 +31,6 @@ export class AuthError extends Error {
 
 /** Only for the made-up people in the demo. Everyone else has to choose a password. */
 const defaultPassword = "Demo1234!";
-const demoPeople = new Set(["demo", "james", "maria", "doctor", "nurse", "linda"].map((name) => `${name}@carecircle.ai`));
 const passwordResetLifetimeMs = 1000 * 60 * 60;
 
 /** Only who signed in. No health details, and no permissions that could be out of date. */
@@ -110,7 +109,7 @@ const defaultPasswordHash = scramble(defaultPassword);
 const nobodysPassword = scramble(crypto.randomUUID());
 
 const isLocalPassword = async (email: string, password: string) => {
-  const demoAccount = demoPeople.has(email) ? await defaultPasswordHash : undefined;
+  const demoAccount = isDemoAccount(email) ? await defaultPasswordHash : undefined;
   const saved = localPasswords.get(email) ?? demoAccount;
   const [salt, expected] = (saved ?? (await nobodysPassword)).split(":");
   const given = await scrypt(password, Buffer.from(salt, "hex"), 32);

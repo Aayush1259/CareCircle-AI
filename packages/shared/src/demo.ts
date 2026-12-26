@@ -70,6 +70,10 @@ export const demoAccounts = [
   },
 ] as const;
 
+/** Everyone who tries the demo shares these made-up people, so nobody may delete them or change their email. */
+export const isDemoAccount = (email: string) =>
+  ["demo", "james", "maria", "doctor", "nurse", "linda"].some((name) => email.trim().toLowerCase() === `${name}@carecircle.ai`);
+
 export const buildDemoSnapshot = (): AppSnapshot => {
   const viewer: UserRecord = {
     id: "user_sarah",

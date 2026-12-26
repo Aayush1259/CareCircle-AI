@@ -22,6 +22,7 @@ import {
   buildPatientAccessRecord,
   derivePatientAccessLevel,
   hasCapability,
+  isDemoAccount,
   normalizePatientAccessRole,
   normalizePatientPermissions,
 } from "@carecircle/shared";
@@ -2370,6 +2371,10 @@ export const createServer = () => {
     const email = trimmedText(request.body?.email).toLowerCase();
     if (!emailPattern.test(email)) {
       sendValidationError(response, "Please enter a valid email address.");
+      return;
+    }
+    if (isDemoAccount(getViewer().email)) {
+      sendForbidden(response, "This demo account is shared, so its email cannot change. To try this, create your own account.");
       return;
     }
 
