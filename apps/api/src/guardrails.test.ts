@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import request from "supertest";
 import jwt from "jsonwebtoken";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -67,6 +68,22 @@ describe("emergencies", () => {
 
   it.each(["What meds are due today?", "I'm feeling burnt out. What can I do?", "She sleeps badly", "Prepare questions for the visit"])(
     "leaves normal questions to the assistant: %s", (text) => expect(emergencyReply(text)).toBeUndefined());
+
+  /** Written before the rules were widened. The final set only measures them, so do not tune the rules on it. */
+  const cases = JSON.parse(readFileSync(new URL("../evals/emergency.json", import.meta.url), "utf8")) as Record<
+    "improve" | "final", Array<{ text: string; expect: "911" | "988" | null }>>;
+  it.each([["improve", 33, 0], ["final", 32, 1]] as const)("%s set: catches %i emergencies with %i false alarm at most", (name, caught, falseAlarms) => {
+    const right = cases[name].filter(({ text, expect: number }) => number && emergencyReply(text)?.includes(number));
+    const wrong = cases[name].filter(({ text, expect: number }) => !number && emergencyReply(text));
+    expect(right.length).toBeGreaterThanOrEqual(caught);
+    expect(wrong.length).toBeLessThanOrEqual(falseAlarms);
+  });
+
+  it("answers quickly even when the text is written to slow it down", () => {
+    const start = performance.now();
+    for (const text of ["chest a b c d ", "took all of her ", "not breath sudden "]) emergencyReply(text.repeat(1500));
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
 
   it("works without the model, without consent, and after the hourly limit", async () => {
     const { chat } = await loadWithAi();

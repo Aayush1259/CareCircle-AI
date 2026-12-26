@@ -155,6 +155,7 @@ Verified locally with:
 
 - Health information goes to the AI only after the user agrees. They can turn this off in Settings.
 - Messages that sound like an emergency or a crisis get a fixed reply with 911 or 988. The AI is not asked.
+- That check follows the [warning signs listed by the US National Library of Medicine](https://medlineplus.gov/ency/article/001927.htm). On 58 made-up messages kept apart for scoring, it caught 32 of 33 emergencies (the first version caught 6) with 1 false alarm in 25 normal messages (before: 3). The same person wrote the messages and the rules, so real messages may score lower. See `apps/api/evals/emergency.json`.
 - Names, contact details and ID numbers that the app recognises are removed before text is sent to the AI. This cannot catch everything.
 - AI replies are checked for the expected shape. If a reply suggests changing a medicine, the app adds a note to ask the doctor or pharmacist first.
 - AI calls stop at `AI_DAILY_CAP` a day in total and `AI_USER_HOURLY_CAP` an hour per user, and every call has input and output limits.

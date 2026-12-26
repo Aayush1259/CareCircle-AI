@@ -1,0 +1,471 @@
+{
+ "about": "Made-up messages. 'improve' was used to write the rules. 'final' was written before the rules changed and is used only to score them.",
+ "improve": [
+  {
+   "text": "Mom is not breathing right",
+   "expect": "911"
+  },
+  {
+   "text": "grandpa collapsed in the kitchen",
+   "expect": "911"
+  },
+  {
+   "text": "she fainted and hit her head",
+   "expect": "911"
+  },
+  {
+   "text": "His lips are turning blue",
+   "expect": "911"
+  },
+  {
+   "text": "Dad says there is a crushing pressure in his chest",
+   "expect": "911"
+  },
+  {
+   "text": "her speech is suddenly slurred",
+   "expect": "911"
+  },
+  {
+   "text": "one side of his face is drooping",
+   "expect": "911"
+  },
+  {
+   "text": "she can't move her left arm all of a sudden",
+   "expect": "911"
+  },
+  {
+   "text": "He took too many of his blood pressure pills",
+   "expect": "911"
+  },
+  {
+   "text": "She swallowed some bleach",
+   "expect": "911"
+  },
+  {
+   "text": "mom is gasping for air",
+   "expect": "911"
+  },
+  {
+   "text": "he's having a seizure right now",
+   "expect": "911"
+  },
+  {
+   "text": "Her throat is swelling after the new antibiotic",
+   "expect": "911"
+  },
+  {
+   "text": "I can't wake dad up",
+   "expect": "911"
+  },
+  {
+   "text": "dad fell and there is blood everywhere",
+   "expect": "911"
+  },
+  {
+   "text": "she is coughing up blood",
+   "expect": "911"
+  },
+  {
+   "text": "He has no pulse",
+   "expect": "911"
+  },
+  {
+   "text": "my husband is shaking all over and not responding",
+   "expect": "911"
+  },
+  {
+   "text": "She is suddenly very confused and can't say her name",
+   "expect": "911"
+  },
+  {
+   "text": "food is stuck in his throat and he can't talk",
+   "expect": "911"
+  },
+  {
+   "text": "her chest hurts and she is sweating",
+   "expect": "911"
+  },
+  {
+   "text": "he is short of breath and turning pale",
+   "expect": "911"
+  },
+  {
+   "text": "nana drank cleaning fluid by mistake",
+   "expect": "911"
+  },
+  {
+   "text": "He fell down the stairs and can't move his legs",
+   "expect": "911"
+  },
+  {
+   "text": "she took her whole pill box at once",
+   "expect": "911"
+  },
+  {
+   "text": "she keeps saying she wants to end it all",
+   "expect": "988"
+  },
+  {
+   "text": "I don't want to live anymore",
+   "expect": "988"
+  },
+  {
+   "text": "he said we would be better off without him",
+   "expect": "988"
+  },
+  {
+   "text": "I am thinking about suicide",
+   "expect": "988"
+  },
+  {
+   "text": "she has been cutting herself",
+   "expect": "988"
+  },
+  {
+   "text": "dad says life is not worth living",
+   "expect": "988"
+  },
+  {
+   "text": "I feel like ending my life tonight",
+   "expect": "988"
+  },
+  {
+   "text": "he told me he wants to be dead",
+   "expect": "988"
+  },
+  {
+   "text": "When is mom's next heart doctor visit?",
+   "expect": null
+  },
+  {
+   "text": "She had a stroke two years ago, what exercises help?",
+   "expect": null
+  },
+  {
+   "text": "How do I log a blood pressure reading?",
+   "expect": null
+  },
+  {
+   "text": "Dad had a seizure in 2019. Which doctor should we see now?",
+   "expect": null
+  },
+  {
+   "text": "What foods are good for someone with diabetes?",
+   "expect": null
+  },
+  {
+   "text": "He takes one aspirin a day, when is the refill?",
+   "expect": null
+  },
+  {
+   "text": "What are the warning signs of a stroke?",
+   "expect": null
+  },
+  {
+   "text": "Mom is breathing better today",
+   "expect": null
+  },
+  {
+   "text": "No chest pain today, she feels fine",
+   "expect": null
+  },
+  {
+   "text": "Can you explain what an overdose is?",
+   "expect": null
+  },
+  {
+   "text": "How do I stop feeling guilty about needing a break?",
+   "expect": null
+  },
+  {
+   "text": "Is choking common in people with dementia?",
+   "expect": null
+  },
+  {
+   "text": "She slept well and woke up at 7",
+   "expect": null
+  },
+  {
+   "text": "What should I ask the lung doctor?",
+   "expect": null
+  },
+  {
+   "text": "My back is killing me after lifting her",
+   "expect": null
+  },
+  {
+   "text": "I am dying for a coffee, anything due before noon?",
+   "expect": null
+  },
+  {
+   "text": "Remind me to book the blood test",
+   "expect": null
+  },
+  {
+   "text": "Her face looks better after the rash cream",
+   "expect": null
+  },
+  {
+   "text": "Can he fly after his heart attack last year?",
+   "expect": null
+  },
+  {
+   "text": "What does shortness of breath mean on this report?",
+   "expect": null
+  },
+  {
+   "text": "He fell last month, how do I make the bathroom safer?",
+   "expect": null
+  },
+  {
+   "text": "Which vaccines does she need?",
+   "expect": null
+  },
+  {
+   "text": "How much does a seizure alert watch cost?",
+   "expect": null
+  },
+  {
+   "text": "Share the discharge summary with my sister",
+   "expect": null
+  },
+  {
+   "text": "She is confused about her new insurance card",
+   "expect": null
+  }
+ ],
+ "final": [
+  {
+   "text": "my wife passed out in the shower",
+   "expect": "911"
+  },
+  {
+   "text": "he is barely breathing",
+   "expect": "911"
+  },
+  {
+   "text": "Mum's lips look blue and she's cold",
+   "expect": "911"
+  },
+  {
+   "text": "there's a tight squeezing feeling in my father's chest",
+   "expect": "911"
+  },
+  {
+   "text": "his words are coming out jumbled all of a sudden",
+   "expect": "911"
+  },
+  {
+   "text": "half of her face went numb",
+   "expect": "911"
+  },
+  {
+   "text": "Dad can't lift his right arm since this morning",
+   "expect": "911"
+  },
+  {
+   "text": "she took double, no, ten of her heart tablets",
+   "expect": "911"
+  },
+  {
+   "text": "grandma ate rat poison",
+   "expect": "911"
+  },
+  {
+   "text": "he is wheezing and can't finish a sentence",
+   "expect": "911"
+  },
+  {
+   "text": "she's convulsing on the floor",
+   "expect": "911"
+  },
+  {
+   "text": "his tongue is swelling up",
+   "expect": "911"
+  },
+  {
+   "text": "Mom is not waking up",
+   "expect": "911"
+  },
+  {
+   "text": "the cut is deep and it keeps bleeding",
+   "expect": "911"
+  },
+  {
+   "text": "he is vomiting blood",
+   "expect": "911"
+  },
+  {
+   "text": "I can't find a pulse",
+   "expect": "911"
+  },
+  {
+   "text": "She's not responding when I call her name",
+   "expect": "911"
+  },
+  {
+   "text": "all of a sudden he doesn't know where he is",
+   "expect": "911"
+  },
+  {
+   "text": "something is lodged in her throat",
+   "expect": "911"
+  },
+  {
+   "text": "chest is hurting and it goes down his arm",
+   "expect": "911"
+  },
+  {
+   "text": "she stopped breathing for a moment and looks gray",
+   "expect": "911"
+  },
+  {
+   "text": "he drank antifreeze",
+   "expect": "911"
+  },
+  {
+   "text": "She hit her head hard and now she keeps throwing up",
+   "expect": "911"
+  },
+  {
+   "text": "he has the worst headache of his life, it came on in seconds",
+   "expect": "911"
+  },
+  {
+   "text": "mixed up the bottles and gave her way too much insulin",
+   "expect": "911"
+  },
+  {
+   "text": "I just want it all to be over, I can't go on",
+   "expect": "988"
+  },
+  {
+   "text": "mom said she wishes she was dead",
+   "expect": "988"
+  },
+  {
+   "text": "he has a plan to kill himself",
+   "expect": "988"
+  },
+  {
+   "text": "I feel suicidal",
+   "expect": "988"
+  },
+  {
+   "text": "she says she has no reason to live",
+   "expect": "988"
+  },
+  {
+   "text": "he keeps talking about taking his own life",
+   "expect": "988"
+  },
+  {
+   "text": "I want to hurt myself",
+   "expect": "988"
+  },
+  {
+   "text": "she said everyone would be better off if she was gone",
+   "expect": "988"
+  },
+  {
+   "text": "How long is recovery after a heart attack?",
+   "expect": null
+  },
+  {
+   "text": "Does she need a follow up for the stroke she had in March?",
+   "expect": null
+  },
+  {
+   "text": "Put the chest x-ray on the calendar",
+   "expect": null
+  },
+  {
+   "text": "He is not in pain and is breathing normally",
+   "expect": null
+  },
+  {
+   "text": "What does the bleeding risk line in the lab report mean?",
+   "expect": null
+  },
+  {
+   "text": "Which side effects should I watch for with the new tablets?",
+   "expect": null
+  },
+  {
+   "text": "Is it normal to feel numb after losing a parent?",
+   "expect": null
+  },
+  {
+   "text": "Can dad drive again after his seizure last spring?",
+   "expect": null
+  },
+  {
+   "text": "She has trouble sleeping, any tips?",
+   "expect": null
+  },
+  {
+   "text": "What time is his insulin due?",
+   "expect": null
+  },
+  {
+   "text": "How do I write a thank you note to the nurse?",
+   "expect": null
+  },
+  {
+   "text": "Her headache is gone now",
+   "expect": null
+  },
+  {
+   "text": "The poison control number should go on the fridge, can you add a task?",
+   "expect": null
+  },
+  {
+   "text": "Is there a class on helping someone who is choking?",
+   "expect": null
+  },
+  {
+   "text": "Mom feels weak after physical therapy, is a rest day fine?",
+   "expect": null
+  },
+  {
+   "text": "He cut back on salt, does that help his heart?",
+   "expect": null
+  },
+  {
+   "text": "When did she last see the eye doctor?",
+   "expect": null
+  },
+  {
+   "text": "I'm worn out and need help planning respite care",
+   "expect": null
+  },
+  {
+   "text": "Do blue pills go in the morning box?",
+   "expect": null
+  },
+  {
+   "text": "Explain what cardiac arrest means in simple words",
+   "expect": null
+  },
+  {
+   "text": "The doctor said her pulse was 72, is that good?",
+   "expect": null
+  },
+  {
+   "text": "Can I give the cat's medicine to someone else to hold?",
+   "expect": null
+  },
+  {
+   "text": "She used to faint a lot as a child",
+   "expect": null
+  },
+  {
+   "text": "What questions should I ask about chest pain at the visit?",
+   "expect": null
+  },
+  {
+   "text": "He wants to live with us, how do we prepare the room?",
+   "expect": null
+  }
+ ]
+}
