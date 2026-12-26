@@ -4,7 +4,7 @@ const login = async (page: Page) => {
   await page.goto("/login");
   await page.getByLabel("Email address").fill("demo@carecircle.ai");
   await page.getByLabel("Password").fill("Demo1234!");
-  await page.getByRole("button", { name: /open carecircle/i }).click();
+  await page.getByRole("button", { name: /sign in to dashboard/i }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 };
 
@@ -12,7 +12,7 @@ test("dashboard loads with core caregiver value", async ({ page }) => {
   await login(page);
   await expect(page.getByText("AI Briefing")).toBeVisible();
   await expect(page.getByText("Quick actions")).toBeVisible();
-  await expect(page.getByText("Today's med schedule")).toBeVisible();
+  await expect(page.getByText("Today's care rhythm")).toBeVisible();
 });
 
 test.describe("mobile UX safeguards", () => {
@@ -43,19 +43,21 @@ test.describe("mobile UX safeguards", () => {
     await login(page);
     await page.goto("/vitals");
 
-    const tabStrip = page.locator("div.mb-4.flex.snap-x").first();
+    const tabStrip = page.locator("div.flex.snap-x").first();
     const firstTab = page.getByRole("button", { name: "Blood Pressure" });
     const lastTab = page.getByRole("button", { name: "Temperature" });
     const stripMetrics = await tabStrip.evaluate((element) => ({
       overflowX: getComputedStyle(element).overflowX,
     }));
-    const firstTabBox = await firstTab.boundingBox();
-    const lastTabBox = await lastTab.boundingBox();
+    await expect(firstTab).toBeVisible();
+    await expect(lastTab).toBeVisible();
+    // Both are measured at the same moment, because the page is still sliding in.
+    const [firstTop, lastTop] = await tabStrip.locator("button").evaluateAll((tabs) =>
+      [tabs[0], tabs[tabs.length - 1]].map((tab) => tab.getBoundingClientRect().top),
+    );
 
     expect(stripMetrics.overflowX).toMatch(/auto|scroll/);
-    expect(firstTabBox).not.toBeNull();
-    expect(lastTabBox).not.toBeNull();
-    expect(Math.abs(firstTabBox!.y - lastTabBox!.y)).toBeLessThanOrEqual(2);
+    expect(Math.abs(firstTop - lastTop)).toBeLessThanOrEqual(2);
 
     await page.goto("/emergency");
 

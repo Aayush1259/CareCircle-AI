@@ -2,10 +2,15 @@ import { spawn, spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import net from "node:net";
+import { existsSync } from "node:fs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
 const npmCmd = process.platform === "win32" ? "npm.cmd" : "npm";
+/** npm may put a tool in the web folder or in the shared one. */
+const findTool = (...parts) =>
+  [path.join(root, "apps", "web"), root].map((folder) => path.join(folder, "node_modules", ...parts)).find(existsSync) ??
+  path.join(root, "node_modules", ...parts);
 const children = [];
 let shuttingDown = false;
 let API_PORT = 4400;
@@ -144,12 +149,12 @@ try {
     JWT_SECRET: process.env.JWT_SECRET || "carecircle-e2e-secret",
     NODE_ENV: process.env.NODE_ENV || "test",
   });
-  const viteCli = path.join(root, "apps", "web", "node_modules", "vite", "bin", "vite.js");
+  const viteCli = findTool("vite", "bin", "vite.js");
   start("node", [viteCli, "preview", "--host", "127.0.0.1", "--port", String(WEB_PORT), "--strictPort"], "Web preview", {}, path.join(root, "apps", "web"));
 
   await Promise.all([waitForPort(API_PORT), waitForPort(WEB_PORT)]);
 
-  const playwrightCli = path.join(root, "apps", "web", "node_modules", "@playwright", "test", "cli.js");
+  const playwrightCli = findTool("@playwright", "test", "cli.js");
   await run("node", [playwrightCli, "test", "--config", "apps/web/playwright.config.ts"], "Playwright", {
     PLAYWRIGHT_BASE_URL: WEB_URL,
   });
