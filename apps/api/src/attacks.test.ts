@@ -35,3 +35,8 @@ it("explains when a file is too big", async () => {
   expect(reply.status).toBe(413);
   expect(reply.body.message).toContain("20 MB");
 });
+
+it("refuses a huge request from a visitor who has not signed in", async () => {
+  const reply = await request(app).post("/api/auth/login").send({ email: "a@b.co", password: "x".repeat(300_000) });
+  expect(reply.status).toBe(413);
+});

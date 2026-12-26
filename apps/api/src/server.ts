@@ -699,8 +699,8 @@ export const createServer = () => {
   });
   app.use(cors(corsOptions));
   app.options("*", cors(corsOptions));
-  app.use(express.json({ limit: "10mb" }));
-  app.use(express.urlencoded({ extended: true }));
+  // Files go through the upload routes, so everything else is short text.
+  app.use(express.json({ limit: "256kb" }));
 
   app.get("/api/health", asyncHandler(async (_request, response) => {
     let db: "demo" | "connected" | "error" = featureFlags.supabaseEnabled ? "connected" : "demo";
@@ -2734,6 +2734,11 @@ export const createServer = () => {
 
     if (error instanceof AiUnavailableError) {
       response.status(503).json({ message: error.message });
+      return;
+    }
+
+    if ("type" in error && error.type === "entity.too.large") {
+      response.status(413).json({ message: "That is too much text for one request." });
       return;
     }
 
