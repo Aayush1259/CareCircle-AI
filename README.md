@@ -78,6 +78,7 @@ At the repo root:
 - `npm run build`: build shared, API, and web
 - `npm run test`: run API and web unit tests
 - `npm run test:e2e`: run Playwright end-to-end checks
+- `npm run stress --workspace @carecircle/api`: 50 people at once, heavy files and attacks, against a private copy of the server
 
 ## Environment variables
 
@@ -145,6 +146,8 @@ The database rules for this are in `supabase/migrations/0006_multi_patient_acces
 - Unit/integration: Vitest
 - Browser checks: Playwright
 
+The stress test found faults that the unit tests did not. One broken picture shut the whole server down, and one 28 KB PDF made everyone else wait 3 seconds. Both are fixed. With 50 people working at once on one laptop in demo mode, 0 of 4,000 replies held someone else's data. When the separation was broken on purpose, 485 of 1,000 did, so the test does notice a mistake.
+
 Verified locally with:
 
 - `npm run test`
@@ -174,6 +177,8 @@ Verified locally with:
 
 ## Documentation
 
+- [Product requirements](./docs/PRD.md)
+- [Technical design, decisions and attacks tried](./docs/TRD.md)
 - [Project documentation](./docs/PROJECT_DOCUMENTATION.md)
 - [Deployment guide](./docs/DEPLOYMENT_GUIDE.md)
 - [Supabase setup guide](./docs/SUPABASE_SETUP_GUIDE.md)
