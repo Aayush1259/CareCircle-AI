@@ -65,6 +65,22 @@ export const EmergencyPage = () => {
     }
   };
 
+  const cancelLinks = async () => {
+    if (!window.confirm("Cancel every emergency link and QR code made before now? Printed cards will stop working, so print a new one after this.")) return;
+    try {
+      await request("/emergency/share-link/cancel", { method: "POST" });
+      await refresh();
+      const result = await request<{ url: string }>("/emergency/share-link", {
+        method: "POST",
+        body: JSON.stringify({ protocolId: primaryProtocolId }),
+      });
+      setShareUrl(result.url);
+      toast.success("Old links no longer work. This is the new one.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Please try again.");
+    }
+  };
+
   const sendToFamily = async () => {
     try {
       const result = await request<{ sent: number }>("/emergency/share-email", {
@@ -444,7 +460,7 @@ export const EmergencyPage = () => {
         <div className="flex flex-col items-center gap-4 text-center">
           <QRCodeSVG title="QR code for the shared emergency page" value={shareUrl} size={200} />
           <p className="break-all text-sm text-textSecondary">{shareUrl}</p>
-          <p className="text-sm text-textSecondary">Print this QR code and keep it on the fridge or in your wallet.</p>
+          <p className="text-sm text-textSecondary">Print this QR code and keep it on the fridge or in your wallet. Anyone who has it can see the emergency details.</p>
           <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap">
             <Button
               variant="secondary"
@@ -454,6 +470,7 @@ export const EmergencyPage = () => {
               Download QR Image
             </Button>
             <Button className="w-full sm:w-auto" onClick={printCard}>Print Emergency Card</Button>
+            <Button variant="ghost" className="w-full sm:w-auto" onClick={() => void cancelLinks()}>Lost a card? Cancel old links</Button>
           </div>
         </div>
       </Modal>

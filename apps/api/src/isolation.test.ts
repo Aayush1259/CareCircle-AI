@@ -348,6 +348,23 @@ describe("accounts and invites", () => {
     expect(path.split("/").pop()!.length).toBeGreaterThan(30);
     expect((await request(app).get("/api/public/emergency/patient_ellie")).status).toBe(404);
   });
+
+  it("cancels a lost emergency link at once, for that patient only", async () => {
+    const link = async (auth: Record<string, string>) =>
+      new URL((await request(app).post("/api/emergency/share-link").set(auth).send({})).body.url).pathname;
+    const sarah = as(await signIn(people.sarah), patients.ellie);
+    const linda = as(await signIn(people.linda), patients.grace);
+    const maria = as(await signIn(people.maria), patients.ellie);
+    const [lost, other] = [await link(sarah), await link(linda)];
+
+    expect((await request(app).post("/api/emergency/share-link/cancel").set(maria).send({})).status).toBe(403);
+    expect((await request(app).get(lost)).status).toBe(200);
+
+    expect((await request(app).post("/api/emergency/share-link/cancel").set(sarah).send({})).status).toBe(200);
+    expect((await request(app).get(lost)).status).toBe(404);
+    expect((await request(app).get(await link(sarah))).status).toBe(200);
+    expect((await request(app).get(other)).status).toBe(200);
+  });
 });
 
 describe("settings", () => {

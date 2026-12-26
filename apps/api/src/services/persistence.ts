@@ -558,6 +558,12 @@ export const persistenceService = {
     return (data ?? []).length === 1;
   },
 
+  async updateShareToken(protocolId: string, shareToken: string) {
+    if (!supabaseAdmin) return;
+    const { error } = await supabaseAdmin.from("emergency_protocols").update({ share_token: shareToken }).eq("id", protocolId);
+    if (error) throw new Error(`Unable to cancel the emergency link: ${error.message}`);
+  },
+
   async loadEmergencyShare(shareToken: string) {
     if (!supabaseAdmin) return null;
     const { data, error } = await supabaseAdmin.from("emergency_protocols").select("*").eq("share_token", shareToken).maybeSingle();

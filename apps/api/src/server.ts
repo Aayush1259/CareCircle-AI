@@ -2143,6 +2143,22 @@ export const createServer = () => {
     });
   });
 
+  // The card is kept on a fridge or in a wallet, so its link never ends by itself. If it is lost, this cancels it.
+  app.post("/api/emergency/share-link/cancel", asyncHandler(async (_request, response) => {
+    if (!requireCapability(response, "share_emergency", "You do not have permission to cancel emergency links.")) return;
+    for (const protocol of state.emergencyProtocols) {
+      const shareToken = nextId("share");
+      await persistenceService.updateShareToken(protocol.id, shareToken);
+      protocol.shareToken = shareToken;
+    }
+    recordAudit({
+      action: "emergency_share_link",
+      resourceType: "emergency_protocol",
+      detail: "Cancelled every earlier emergency link",
+    });
+    response.json({ cancelled: state.emergencyProtocols.length });
+  }));
+
   app.post("/api/emergency/share-email", asyncHandler(async (request, response) => {
     if (!requireCapability(response, "share_emergency", "You do not have permission to email emergency information.")) return;
     const selectedIds = Array.isArray(request.body?.familyMemberIds) ? request.body.familyMemberIds : [];

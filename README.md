@@ -2,7 +2,7 @@
 
 A web app for families who share someone's care. It turns a medical PDF into a summary, tasks and dates, and shows each person only what their role allows.
 
-**Student project with made-up patients. It is not ready for real medical data:** sign-up does not yet check that a person owns their email address, and emergency links do not expire.
+**Student project with made-up patients. It is not ready for real medical data:** sign-up does not yet check that a person owns their email address. Emergency links do not end by themselves, because the card is meant to stay on a fridge, but the caregiver can cancel them at any time.
 
 The project is set up as a TypeScript monorepo with:
 
