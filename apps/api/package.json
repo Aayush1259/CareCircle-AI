@@ -8,7 +8,8 @@
     "build": "tsup src/index.ts --format esm --target node20 --out-dir dist",
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "stress": "node stress/stress.mjs"
   },
   "dependencies": {
     "@carecircle/shared": "*",
