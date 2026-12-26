@@ -52,7 +52,7 @@ import { AiUnavailableError, limits, takeSlot } from "./services/limits";
 import { PatientAccessError } from "./services/accessError";
 import { AuthError, authService, buildDefaultSettings } from "./services/auth";
 import { documentService, realFileType } from "./services/documents";
-import { emailService } from "./services/email";
+import { emailService, escapeHtml } from "./services/email";
 import { exportService } from "./services/export";
 import {
   acceptInvite,
@@ -1657,18 +1657,18 @@ export const createServer = () => {
     const recentVitals = data.healthVitals.slice(0, 3);
     const emailHtml = `
       <h1>Appointment prep summary</h1>
-      <p><strong>Patient:</strong> ${getPatient().name}</p>
-      <p><strong>Doctor:</strong> ${appointment.doctorName} (${appointment.specialty || "Specialist"})</p>
-      <p><strong>When:</strong> ${appointment.appointmentDate} at ${appointment.appointmentTime}</p>
-      <p><strong>Purpose:</strong> ${appointment.purpose || "General follow-up"}</p>
+      <p><strong>Patient:</strong> ${escapeHtml(getPatient().name)}</p>
+      <p><strong>Doctor:</strong> ${escapeHtml(appointment.doctorName)} (${escapeHtml(appointment.specialty || "Specialist")})</p>
+      <p><strong>When:</strong> ${escapeHtml(appointment.appointmentDate)} at ${escapeHtml(appointment.appointmentTime)}</p>
+      <p><strong>Purpose:</strong> ${escapeHtml(appointment.purpose || "General follow-up")}</p>
       <h2>Questions to ask</h2>
-      <ul>${appointment.questionsToAsk.map((item) => `<li>${item}</li>`).join("") || "<li>Add your questions in CareCircle before the visit.</li>"}</ul>
+      <ul>${appointment.questionsToAsk.map((item) => `<li>${escapeHtml(item)}</li>`).join("") || "<li>Add your questions in CareCircle before the visit.</li>"}</ul>
       <h2>Recent journal notes</h2>
-      <ul>${relevantJournal.map((entry) => `<li>${entry.entryTitle}: ${entry.entryBody}</li>`).join("")}</ul>
+      <ul>${relevantJournal.map((entry) => `<li>${escapeHtml(entry.entryTitle)}: ${escapeHtml(entry.entryBody)}</li>`).join("")}</ul>
       <h2>Current medications</h2>
-      <ul>${medications.map((item) => `<li>${item.name} ${item.doseAmount}${item.doseUnit} - ${item.purpose}</li>`).join("")}</ul>
+      <ul>${medications.map((item) => `<li>${escapeHtml(item.name)} ${escapeHtml(item.doseAmount)}${escapeHtml(item.doseUnit)} - ${escapeHtml(item.purpose)}</li>`).join("")}</ul>
       <h2>Recent vitals</h2>
-      <ul>${recentVitals.map((item) => `<li>${item.date}: BP ${item.bloodPressureSystolic ?? "--"}/${item.bloodPressureDiastolic ?? "--"}, glucose ${item.bloodGlucose ?? "--"}</li>`).join("")}</ul>
+      <ul>${recentVitals.map((item) => `<li>${escapeHtml(item.date)}: BP ${item.bloodPressureSystolic ?? "--"}/${item.bloodPressureDiastolic ?? "--"}, glucose ${item.bloodGlucose ?? "--"}</li>`).join("")}</ul>
     `;
 
     await emailService.send(getViewer().email, `Prep summary for ${appointment.doctorName}`, emailHtml);
@@ -2180,7 +2180,7 @@ export const createServer = () => {
     await emailService.send(
       recipients.map((member) => member.email),
       `Emergency information for ${getPatient().preferredName ?? getPatient().name}`,
-      `<p>Attached is the latest CareCircle emergency information for ${getPatient().name}.</p>`,
+      `<p>Attached is the latest CareCircle emergency information for ${escapeHtml(getPatient().name)}.</p>`,
       {
         attachments: [
           {

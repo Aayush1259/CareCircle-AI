@@ -15,6 +15,11 @@ const transporter = featureFlags.smtpEnabled
     jsonTransport: true,
   });
 
+const htmlSigns: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+
+/** Use this for anything a person typed or the AI wrote before it goes into an email. */
+export const escapeHtml = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, (sign) => htmlSigns[sign]);
+
 export const emailService = {
   async send(
     to: string | string[],

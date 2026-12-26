@@ -74,3 +74,16 @@ it("lets a reset link work once", async () => {
   expect((await confirm("Demo1234!")).status).toBe(200);
   expect((await confirm("Another-1")).status).toBe(400);
 });
+
+it("shows typed text as text in emails, never as a page", async () => {
+  const token = await signIn();
+  const bad = '<img src=x onerror="alert(1)">';
+  const appointment = getState().appointments.find((item) => item.patientId === "patient_ellie")!;
+  Object.assign(appointment, { purpose: bad, specialty: bad, doctorName: bad, questionsToAsk: [bad] });
+  getState().careJournal.filter((item) => item.patientId === "patient_ellie").forEach((entry) => Object.assign(entry, { entryTitle: bad, entryBody: bad }));
+  getState().medications.filter((item) => item.patientId === "patient_ellie").forEach((entry) => Object.assign(entry, { name: bad, purpose: bad }));
+  const send = vi.spyOn(emailService, "send");
+  expect((await request(app).post(`/api/appointments/${appointment.id}/prep-summary-email`).set(as(token)).send({})).status).toBe(201);
+  expect(send.mock.calls[0][2]).not.toContain("<img");
+  expect(send.mock.calls[0][2]).toContain("&lt;img");
+});
