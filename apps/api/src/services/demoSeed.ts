@@ -73,7 +73,7 @@ export const initializeSupabaseDemoSeed = async () => {
   if (!featureFlags.supabaseEnabled || !supabaseAdmin) return;
 
   const snapshot = buildDemoSnapshot();
-  const seededAccountIds = new Set(demoAccounts.map((account) => account.id));
+  const seededAccountIds = new Set<string>(demoAccounts.map((account) => account.id));
   const demoUsers = snapshot.users.filter((viewer) => seededAccountIds.has(viewer.id));
 
   for (const viewer of demoUsers) {

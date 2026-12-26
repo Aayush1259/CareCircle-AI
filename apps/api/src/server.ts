@@ -1232,11 +1232,11 @@ export const createServer = () => {
       return;
     }
     const [medication] = state.medications.splice(index, 1);
-    await persistenceService.deleteMedication(request.params.id);
+    await persistenceService.deleteMedication(String(request.params.id));
     recordAudit({
       action: "document_deleted",
       resourceType: "medication",
-      resourceId: request.params.id,
+      resourceId: String(request.params.id),
       detail: `Deleted medication ${medication?.name ?? request.params.id}`,
     });
     response.status(204).end();
@@ -1527,7 +1527,7 @@ export const createServer = () => {
     recordAudit({
       action: "document_deleted",
       resourceType: "document",
-      resourceId: request.params.id,
+      resourceId: String(request.params.id),
       detail: "Deleted a patient document",
     });
     response.status(204).end();
@@ -1693,11 +1693,11 @@ export const createServer = () => {
       return;
     }
     state.appointments.splice(index, 1);
-    await persistenceService.deleteAppointment(request.params.id);
+    await persistenceService.deleteAppointment(String(request.params.id));
     recordAudit({
       action: "profile_updated",
       resourceType: "appointment",
-      resourceId: request.params.id,
+      resourceId: String(request.params.id),
       detail: "Deleted an appointment",
     });
     response.status(204).end();
@@ -1858,11 +1858,11 @@ export const createServer = () => {
     }
 
     state.patientAccess.splice(index, 1);
-    await persistenceService.deletePatientAccess(request.params.id);
+    await persistenceService.deletePatientAccess(String(request.params.id));
     recordAudit({
       action: "invite_cancel",
       resourceType: "family_member",
-      resourceId: request.params.id,
+      resourceId: String(request.params.id),
       detail: "Cancelled a pending family invite",
     });
     response.status(204).end();
@@ -1888,7 +1888,7 @@ export const createServer = () => {
     recordAudit({
       action: "access_status_updated",
       resourceType: "family_member",
-      resourceId: request.params.id,
+      resourceId: String(request.params.id),
       detail: "Removed a family member from the patient roster",
     });
     response.status(204).end();
@@ -1958,7 +1958,7 @@ export const createServer = () => {
 
   app.patch("/api/family/messages/:id/pin", asyncHandler(async (request, response) => {
     if (!requireCapability(response, "manage_family", "You do not have permission to pin family messages.")) return;
-    const message = updateFamilyMessage(request.params.id, {
+    const message = updateFamilyMessage(String(request.params.id), {
       isPinned: request.body?.isPinned ?? true,
     });
     if (!message) {
@@ -2084,11 +2084,11 @@ export const createServer = () => {
       return;
     }
     state.tasks.splice(index, 1);
-    await persistenceService.deleteTask(request.params.id);
+    await persistenceService.deleteTask(String(request.params.id));
     recordAudit({
       action: "profile_updated",
       resourceType: "task",
-      resourceId: request.params.id,
+      resourceId: String(request.params.id),
       detail: "Deleted a task",
     });
     response.status(204).end();
@@ -2481,7 +2481,7 @@ export const createServer = () => {
     if (isObject(request.body?.permissions)) {
       Object.assign(permissionPatch, request.body.permissions);
     } else if (Array.isArray(request.body?.capabilities)) {
-      const capabilities = request.body.capabilities.filter((item): item is string => typeof item === "string");
+      const capabilities = request.body.capabilities.filter((item: unknown): item is string => typeof item === "string");
       Object.assign(permissionPatch, {
         canViewMedications: capabilities.includes("view_medications"),
         canManageMedications: capabilities.includes("manage_medications"),
