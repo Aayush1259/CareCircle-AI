@@ -1,6 +1,7 @@
 import request from "supertest";
 import { beforeEach, expect, it, vi } from "vitest";
 import { createServer } from "./server";
+import { emailService } from "./services/email";
 import { resetLimits } from "./services/limits";
 import { getState, resetState } from "./store";
 
@@ -39,4 +40,18 @@ it("explains when a file is too big", async () => {
 it("refuses a huge request from a visitor who has not signed in", async () => {
   const reply = await request(app).post("/api/auth/login").send({ email: "a@b.co", password: "x".repeat(300_000) });
   expect(reply.status).toBe(413);
+});
+
+it("keeps your own password when you change your email", async () => {
+  const send = vi.spyOn(emailService, "send");
+  const { token } = (await request(app).post("/api/auth/signup")
+    .send({ name: "Ana", email: "ana@example.com", password: "Long-pass-1", role: "caregiver" })).body.session;
+  const patientId = (await request(app).get("/api/patients").set({ Authorization: `Bearer ${token}` })).body.patients[0].id;
+  const headers = { Authorization: `Bearer ${token}`, "X-CareCircle-Patient-Id": patientId };
+  expect((await request(app).post("/api/settings/profile/email-change/request").set(headers).send({ email: "ana.new@example.com" })).status).toBe(201);
+  const code = decodeURIComponent(/confirmEmail=([^"]+)"/.exec(send.mock.calls.at(-1)![2])![1]);
+  expect((await request(app).post("/api/settings/profile/email-change/confirm").set(headers).send({ token: code })).status).toBe(200);
+
+  expect(await signIn("ana.new@example.com", "Demo1234!")).toBeUndefined();
+  expect(await signIn("ana.new@example.com", "Long-pass-1")).toBeTruthy();
 });

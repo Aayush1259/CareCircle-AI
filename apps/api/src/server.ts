@@ -2409,6 +2409,7 @@ export const createServer = () => {
 
     pending.confirmedAt = new Date().toISOString();
     const viewer = getViewer();
+    authService.moveLocalPassword(viewer.email, pending.nextEmail);
     viewer.email = pending.nextEmail;
     await persistenceService.persistUser(viewer);
     recordAudit({

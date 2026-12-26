@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { promisify } from "node:util";
 import jwt from "jsonwebtoken";
 import type {
   AppSettingsRecord,
@@ -28,7 +29,9 @@ export class AuthError extends Error {
   }
 }
 
+/** Only for the made-up people in the demo. Everyone else has to choose a password. */
 const defaultPassword = "Demo1234!";
+const demoPeople = new Set(["demo", "james", "maria", "doctor", "nurse", "linda"].map((name) => `${name}@carecircle.ai`));
 const passwordResetLifetimeMs = 1000 * 60 * 60;
 
 /** Only who signed in. No health details, and no permissions that could be out of date. */
@@ -62,6 +65,7 @@ interface OAuthExchangeInput {
   name?: string;
 }
 
+/** Scrambled passwords (scrypt), kept only for accounts that Supabase does not look after. */
 const localPasswords = new Map<string, string>();
 const passwordResetTokens = new Map<string, PasswordResetTokenRecord>();
 
@@ -91,8 +95,25 @@ const hasAccount = (email: string) => {
   );
 };
 
-const setLocalPassword = (email: string, password: string) => {
-  localPasswords.set(normalizeEmail(email), password);
+const scrypt = promisify(crypto.scrypt) as (password: string, salt: Buffer, length: number) => Promise<Buffer>;
+
+const scramble = async (password: string, salt = crypto.randomBytes(16)) =>
+  `${salt.toString("hex")}:${(await scrypt(password, salt, 32)).toString("hex")}`;
+
+const setLocalPassword = async (email: string, password: string) => {
+  localPasswords.set(normalizeEmail(email), await scramble(password));
+};
+
+const defaultPasswordHash = scramble(defaultPassword);
+/** Compared when there is no account, so a wrong email takes as long as a wrong password. */
+const nobodysPassword = scramble(crypto.randomUUID());
+
+const isLocalPassword = async (email: string, password: string) => {
+  const demoAccount = demoPeople.has(email) ? await defaultPasswordHash : undefined;
+  const saved = localPasswords.get(email) ?? demoAccount;
+  const [salt, expected] = (saved ?? (await nobodysPassword)).split(":");
+  const given = await scrypt(password, Buffer.from(salt, "hex"), 32);
+  return crypto.timingSafeEqual(given, Buffer.from(expected, "hex")) && Boolean(saved);
 };
 
 const isBuiltInDemoAccount = (email: string) =>
@@ -259,22 +280,10 @@ const ensureViewerInState = (viewer: UserRecord) => {
 const getPasswordResetLink = (token: string) =>
   `${env.frontendUrl.replace(/\/+$/, "")}/reset-password?token=${encodeURIComponent(token)}`;
 
-const seedDemoPasswords = () => {
-  [
-    "demo@carecircle.ai",
-    "james@carecircle.ai",
-    "maria@carecircle.ai",
-    "doctor@carecircle.ai",
-  ].forEach((email) => setLocalPassword(email, defaultPassword));
-};
-
-seedDemoPasswords();
-
 export const authService = {
   async login(email: string, password: string) {
     const normalizedEmail = normalizeEmail(email);
     const localViewer = getState().users.find((user) => user.email.toLowerCase() === normalizedEmail);
-    const expectedLocalPassword = localPasswords.get(normalizedEmail) ?? (localViewer ? defaultPassword : null);
 
     if (featureFlags.supabaseEnabled && supabasePublic) {
       const { data, error } = await supabasePublic.auth.signInWithPassword({
@@ -305,12 +314,11 @@ export const authService = {
         viewer.role = normalizeRole(metadata.role ?? viewer.role);
         if (metadata.full_name) viewer.name = metadata.full_name;
         if (metadata.license_number) viewer.licenseNumber = metadata.license_number;
-        setLocalPassword(normalizedEmail, password);
         await persistenceService.persistUser(viewer);
         return await buildSession(viewer, "supabase");
       }
 
-      if (localViewer && isBuiltInDemoAccount(normalizedEmail) && expectedLocalPassword === password) {
+      if (localViewer && isBuiltInDemoAccount(normalizedEmail) && (await isLocalPassword(normalizedEmail, password))) {
         localViewer.lastLogin = new Date().toISOString();
         await persistenceService.persistUser(localViewer);
         return await buildSession(localViewer, "demo");
@@ -319,13 +327,22 @@ export const authService = {
       throw new AuthError(401, "The email or password looks incorrect. Please try again.");
     }
 
-    if (!localViewer || expectedLocalPassword !== password) {
+    const passwordIsRight = await isLocalPassword(normalizedEmail, password);
+    if (!localViewer || !passwordIsRight) {
       throw new AuthError(401, "The email or password looks incorrect. Please try again.");
     }
 
     localViewer.lastLogin = new Date().toISOString();
     await persistenceService.persistUser(localViewer);
     return await buildSession(localViewer, "demo");
+  },
+
+  /** The password belongs to the person, so it follows them to a new email address. */
+  moveLocalPassword(oldEmail: string, newEmail: string) {
+    const saved = localPasswords.get(normalizeEmail(oldEmail));
+    if (!saved) return;
+    localPasswords.delete(normalizeEmail(oldEmail));
+    localPasswords.set(normalizeEmail(newEmail), saved);
   },
 
   async signup(input: SignupInput) {
@@ -379,7 +396,7 @@ export const authService = {
       licenseNumber,
     });
     viewer.lastLogin = new Date().toISOString();
-    setLocalPassword(email, password);
+    if (mode === "demo") await setLocalPassword(email, password);
     await persistenceService.persistUser(viewer);
 
     return await buildSession(viewer, mode);
@@ -497,7 +514,7 @@ export const authService = {
     }
 
     const normalizedEmail = normalizeEmail(record.email);
-    setLocalPassword(normalizedEmail, password.trim());
+    await setLocalPassword(normalizedEmail, password.trim());
 
     const viewer = getState().users.find((user) => user.email.toLowerCase() === normalizedEmail);
     if (viewer && featureFlags.supabaseEnabled && supabaseAdmin && viewer.authUserId) {
