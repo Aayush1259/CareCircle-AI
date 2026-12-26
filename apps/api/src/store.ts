@@ -14,6 +14,7 @@ import {
   type FeedbackRecord,
   type PendingEmailUpdateRecord,
   type SecurityAuditRecord,
+  type UserRecord,
 } from "@carecircle/shared";
 
 /**
@@ -158,6 +159,37 @@ export const getWorkspace = (patientId: string) => workspaces.get(patientId);
 export const addWorkspace = (workspace: AppSnapshot) => {
   workspaces.set(workspace.patients[0].id, workspace);
   return workspace;
+};
+
+export const removeWorkspace = (patientId: string) => workspaces.delete(patientId);
+
+/** Security entries that hold the person's own email address, not something that happened to the patient. */
+export const personalAuditActions = ["auth_signup", "auth_login", "auth_logout", "profile_updated"];
+
+/** Removes one person from every record that is left. Care notes stay, without the name. */
+export const forgetUser = (userId: string, blank: Partial<UserRecord> & { name: string }) => {
+  const notTheirs = (item: { userId?: string }) => item.userId !== userId;
+  for (const workspace of workspaces.values()) {
+    workspace.patientAccess = workspace.patientAccess.filter(notTheirs);
+    workspace.familyMembers = workspace.familyMembers.filter(notTheirs);
+    workspace.notifications = workspace.notifications.filter(notTheirs);
+    const chats = new Set(workspace.chatSessions.filter((item) => item.userId === userId).map((item) => item.id));
+    workspace.chatSessions = workspace.chatSessions.filter(notTheirs);
+    workspace.chatMessages = workspace.chatMessages.filter((item) => !chats.has(item.sessionId));
+    workspace.familyMessages = workspace.familyMessages.map((item) =>
+      item.userId === userId ? { ...item, userName: blank.name, userAvatarUrl: undefined } : item,
+    );
+    workspace.activityEvents = workspace.activityEvents.map((item) => (item.userId === userId ? { ...item, actorName: blank.name } : item));
+    workspace.securityAuditLogs = workspace.securityAuditLogs
+      .filter((item) => item.userId !== userId || !personalAuditActions.includes(item.action))
+      .map((item) => (item.userId === userId ? { ...item, userName: blank.name } : item));
+    // All records share these two lists, so they are changed in place.
+    workspace.users.forEach((user) => { if (user.id === userId) Object.assign(user, blank); });
+    const settings = workspace.settings.findIndex((item) => item.userId === userId);
+    if (settings >= 0) workspace.settings.splice(settings, 1);
+  }
+  feedbackRecords = feedbackRecords.filter(notTheirs);
+  pendingEmailUpdates = pendingEmailUpdates.filter(notTheirs);
 };
 
 export const getViewer = () => {

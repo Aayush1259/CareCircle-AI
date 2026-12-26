@@ -337,6 +337,11 @@ export const authService = {
     return await buildSession(localViewer, "demo");
   },
 
+  forgetPassword(email: string) {
+    localPasswords.delete(normalizeEmail(email));
+    for (const [token, record] of passwordResetTokens) if (record.email === normalizeEmail(email)) passwordResetTokens.delete(token);
+  },
+
   /** The password belongs to the person, so it follows them to a new email address. */
   moveLocalPassword(oldEmail: string, newEmail: string) {
     const saved = localPasswords.get(normalizeEmail(oldEmail));
@@ -553,8 +558,12 @@ export const authService = {
   },
 
   async loadViewer({ viewerId, mode }: Pick<Identity, "viewerId" | "mode">): Promise<UserRecord | null> {
-    if (mode === "supabase") return persistenceService.loadUserById(viewerId);
-    return getState().users.find((user) => user.id === viewerId) ?? null;
+    const viewer =
+      mode === "supabase"
+        ? await persistenceService.loadUserById(viewerId)
+        : getState().users.find((user) => user.id === viewerId);
+    // A deleted account keeps an empty row, so an old sign-in must not open it again.
+    return viewer && !viewer.email.endsWith("@deleted.invalid") ? viewer : null;
   },
 
   async openSession(identity: Identity, requestedPatientId?: string | null): Promise<AuthSession> {

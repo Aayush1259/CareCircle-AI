@@ -47,6 +47,7 @@ import {
   updateFamilyMessage,
   visiblePatient,
 } from "./store";
+import { deleteAccount } from "./services/account";
 import { aiService } from "./services/ai";
 import { AiConsentError, emergencyReply, runWithAiConsent } from "./services/guardrails";
 import { AiUnavailableError, limits, takeSlot } from "./services/limits";
@@ -890,7 +891,7 @@ export const createServer = () => {
     response.locals.identity = identity;
 
     // These routes are about the account, not one patient. They check access themselves.
-    if (request.path === "/api/patients" || /^\/api\/family\/invite\/[^/]+\/accept$/.test(request.path)) {
+    if (request.path === "/api/patients" || request.path === "/api/settings/account" || /^\/api\/family\/invite\/[^/]+\/accept$/.test(request.path)) {
       next();
       return;
     }
@@ -2712,15 +2713,19 @@ export const createServer = () => {
     response.send(zipBuffer);
   }));
 
-  app.delete("/api/settings/account", (_request, response) => {
-    recordAudit({
-      action: "auth_logout",
-      resourceType: "account",
-      resourceId: getViewer().id,
-      detail: "Deleted the active account from this demo session",
-    });
-    response.status(204).end();
-  });
+  app.delete("/api/settings/account", asyncHandler(async (request, response) => {
+    if (request.body?.confirm !== "DELETE") {
+      sendValidationError(response, "Please type DELETE to confirm.");
+      return;
+    }
+    const identity = response.locals.identity as Identity;
+    const result = await deleteAccount(identity, (await authService.loadViewer(identity))!);
+    if (!result.ok) {
+      response.status(result.status).json({ message: result.message });
+      return;
+    }
+    response.json({ message: "Your account and its data are deleted." });
+  }));
 
   app.use((error: Error, _request: express.Request, response: express.Response, _next: express.NextFunction) => {
     if (error instanceof AuthError) {

@@ -11,7 +11,7 @@ import { addDemoPatients } from "./demoPatients";
 /** Reads the routes from server.ts, so a new route is covered as soon as it is added. */
 const source = readFileSync(new URL("./server.ts", import.meta.url), "utf8");
 type Method = "get" | "post" | "put" | "patch" | "delete";
-const accountRoutes = ["/api/patients", "/api/family/invite/:token/accept", "/api/health", "/api/config"];
+const accountRoutes = ["/api/patients", "/api/family/invite/:token/accept", "/api/health", "/api/config", "/api/settings/account"];
 const routes = [...source.matchAll(/app\.(get|post|put|patch|delete)\(\s*"([^"]+)"/g)]
   .map((match) => ({ method: match[1] as Method, path: match[2] }))
   .filter(({ path }) => !path.startsWith("/api/auth/") && !path.startsWith("/api/public/") && !accountRoutes.includes(path));

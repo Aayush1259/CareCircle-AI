@@ -35,6 +35,7 @@ import {
 } from "@carecircle/shared";
 import { env } from "../env";
 import { PatientAccessError } from "./accessError";
+import { personalAuditActions } from "../store";
 import { supabaseAdmin } from "./supabase";
 
 const defaultNotificationPreferences = (): NotificationPreferences => ({
@@ -899,6 +900,86 @@ export const persistenceService = {
 
   async deletePatientAccess(id: string) {
     await removeById("patient_access", id);
+  },
+
+  /** Patients this person owns, and how many other people use each record. */
+  async loadOwnPatients(userId: string): Promise<Array<{ id: string; name: string; others: number }>> {
+    if (!supabaseAdmin) return [];
+    // The database deletes a patient together with the person in user_id, so both columns count as owner.
+    const [byOwner, byUser] = await Promise.all([
+      supabaseAdmin.from("patients").select("*").eq("owner_id", userId),
+      supabaseAdmin.from("patients").select("*").eq("user_id", userId),
+    ]);
+    const problem = byOwner.error ?? byUser.error;
+    if (problem) throw new Error(`Unable to load owned patients: ${problem.message}`);
+    const patients = new Map([...(byOwner.data ?? []), ...(byUser.data ?? [])].map((row) => [str(row.id), mapPatient(row)]));
+    if (!patients.size) return [];
+
+    const access = await supabaseAdmin.from("patient_access").select("patient_id, user_id").in("patient_id", [...patients.keys()]).eq("join_status", "active");
+    if (access.error) throw new Error(`Unable to load the care team: ${access.error.message}`);
+    return [...patients.values()].map((patient) => ({
+      id: patient.id,
+      name: patient.preferredName ?? patient.name,
+      others: (access.data ?? []).filter((row) => row.patient_id === patient.id && row.user_id !== userId).length,
+    }));
+  },
+
+  /**
+   * Deletes a person's data. The order matters: if a step fails, the person can still sign in and try again,
+   * because their sign-in and their user row go last.
+   * The user row is emptied, not deleted. Deleting it would also delete the notes they wrote for other families' patients.
+   */
+  async deleteAccount(viewer: UserRecord, patientIds: string[], blank: { name: string; email: string }) {
+    if (!supabaseAdmin) return;
+    const db = supabaseAdmin;
+    const must = async <T>(what: string, work: PromiseLike<{ data?: T; error: { message: string } | null }>) => {
+      const { data, error } = await work;
+      if (error) throw new Error(`Account deletion stopped at ${what}: ${error.message}`);
+      return data;
+    };
+
+    const bucket = db.storage.from(env.storageBucket);
+    const pictures = `uploads/${viewer.id}`;
+    const files: string[] = [];
+    if (patientIds.length) {
+      const documents = await must("documents", db.from("documents").select("storage_path").in("patient_id", patientIds));
+      files.push(...(documents ?? []).map((row) => str(row.storage_path)).filter(Boolean));
+    }
+    for (;;) {
+      const found = (await must("pictures", bucket.list(pictures, { limit: 100 }))) ?? [];
+      files.push(...found.map((file) => `${pictures}/${file.name}`));
+      for (let i = 0; i < files.length; i += 100) await must("files", bucket.remove(files.slice(i, i + 100)));
+      files.length = 0;
+      if (found.length < 100) break;
+    }
+
+    if (patientIds.length) {
+      await must("security history", db.from("audit_log").delete().in("patient_id", patientIds));
+      await must("patients", db.from("patients").delete().in("id", patientIds)); // everything in the record goes with it
+    }
+    await must("access", db.from("patient_access").delete().eq("user_id", viewer.id));
+    await must("family list", db.from("family_members").delete().eq("user_id", viewer.id));
+    await must("notifications", db.from("notifications").delete().eq("user_id", viewer.id));
+    await must("settings", db.from("app_settings").delete().eq("user_id", viewer.id));
+    // The family's shared thread is stored under whoever wrote last, so only private chats may go.
+    const chats = (await must("chats", db.from("chat_sessions").select("id, patient_id").eq("user_id", viewer.id))) ?? [];
+    const privateChats = chats.filter((row) => row.id !== familyThreadId(str(row.patient_id))).map((row) => str(row.id));
+    if (privateChats.length) await must("chats", db.from("chat_sessions").delete().in("id", privateChats));
+    await must("activity", db.from("activity_events").update({ actor_name: blank.name }).eq("user_id", viewer.id));
+    await must("security history", db.from("audit_log").delete().eq("actor_id", viewer.id).in("action", personalAuditActions));
+    await must("security history", db.from("audit_log").update({ actor_name: blank.name }).eq("actor_id", viewer.id));
+
+    const signInId = normalizeAuthUserId(viewer.authUserId);
+    if (signInId) {
+      const { error } = await db.auth.admin.deleteUser(signInId);
+      if (error && error.status !== 404) throw new Error(`Account deletion stopped at sign-in: ${error.message}`);
+    }
+    await must(
+      "profile",
+      db.from("users").update({
+        auth_user_id: null, name: blank.name, email: blank.email, phone: null, photo_url: null, license_number: null, notification_preferences: {},
+      }).eq("id", viewer.id),
+    );
   },
 
   async persistPatient(patient: PatientRecord) {

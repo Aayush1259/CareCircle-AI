@@ -4,7 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { Download, Send, Trash2, ShieldAlert } from "lucide-react";
 import toast from "react-hot-toast";
-import type { DisplayPreferences, FeedbackSubject, NotificationPreferences } from "@carecircle/shared";
+import { isDemoAccount, type DisplayPreferences, type FeedbackSubject, type NotificationPreferences } from "@carecircle/shared";
 import { Button, Card, Field, Input, Modal, SectionHeader, Select, Textarea, Toggle, cn } from "@/components/ui";
 import { useAppData } from "@/context/AppDataContext";
 import { apiFileRequest } from "@/lib/api";
@@ -255,8 +255,8 @@ export const SettingsPage = () => {
   const deleteAccount = async () => {
     setDeleteSaving(true);
     try {
-      await request("/settings/account", { method: "DELETE" });
-      toast.success("Your account was removed from this session.");
+      const result = await request<{ message: string }>("/settings/account", { method: "DELETE", body: JSON.stringify({ confirm: deleteText }) });
+      toast.success(result.message);
       await logout();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Please try again.");
@@ -609,9 +609,11 @@ export const SettingsPage = () => {
                 <div className="rounded-[1.7rem] border border-red-200/80 bg-[linear-gradient(180deg,rgba(254,242,242,0.95),rgba(254,226,226,0.92))] p-4 shadow-[0_20px_40px_-28px_rgba(239,68,68,0.35)] sm:rounded-[2.5rem] sm:p-5">
                   <p className="text-[0.95rem] font-semibold text-red-900 sm:text-base">Danger zone</p>
                   <p className="mt-2 text-[0.85rem] leading-6 text-red-900/80 sm:text-sm">
-                    Remove this account from the current session and sign out of the patient workspace immediately.
+                    {isDemoAccount(bootstrap.viewer.email)
+                      ? "This demo account is shared, so it cannot be deleted. To try this, create your own account."
+                      : "Delete your account and the records of patients that only you look after."}
                   </p>
-                  <Button variant="danger" className="mt-4 w-full" onClick={() => setDeleteOpen(true)} disabled={deleteSaving}>
+                  <Button variant="danger" className="mt-4 w-full" onClick={() => setDeleteOpen(true)} disabled={deleteSaving || isDemoAccount(bootstrap.viewer.email)}>
                     <Trash2 className="h-4 w-4" />
                     Delete account
                   </Button>
@@ -704,7 +706,7 @@ export const SettingsPage = () => {
               <div>
                 <p className="text-[0.85rem] font-semibold text-red-900 sm:text-sm">This action cannot be undone</p>
                 <p className="mt-1 text-[0.85rem] text-red-800 sm:text-sm">
-                  This signs you out and removes this session's account data. You will lose access to the patient record immediately.
+                  This deletes your account, your sign-in, your private chats, and every patient record that only you use, with its files. Notes you wrote for other families' patients stay in their records without your name. Save an export first if you need one.
                 </p>
               </div>
             </div>

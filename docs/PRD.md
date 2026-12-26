@@ -31,6 +31,13 @@ When a family shares the care of one person, the details are spread out. The med
 3. It never tells anyone to change a medicine without asking a doctor or pharmacist.
 4. One person's file or request must not stop the app for everyone else.
 
+## Deleting an account
+
+- Your sign-in, private chats and settings are deleted, and so is every patient record that only you use, with its files.
+- If other people still use a patient's record, nothing is deleted until you remove them. Nobody loses a record they depend on by surprise.
+- Notes and messages you wrote for another family's patient stay, without your name on them.
+- The demo accounts are shared by everyone who tries the app. They cannot be deleted, and their email cannot be changed.
+
 ## How we know it works
 
 | Question | Result | How it was checked |
@@ -43,7 +50,7 @@ When a family shares the care of one person, the details are spread out. The med
 ## Not done yet
 
 - Sign-up does not check that a person owns their email address.
-- "Delete account" signs a person out, but does not delete the saved record.
+- Account deletion was tested in demo mode and with a stand-in for the database, not on a live one. A name typed inside someone else's note stays there.
 - The database rules for several patients (`0006`) have not been run on a live database.
 - No caregiver has tested it yet.
 - It is not ready for real medical data, and it makes no claim about any health privacy law.
@@ -51,5 +58,4 @@ When a family shares the care of one person, the details are spread out. The med
 ## Next
 
 1. Talk to real caregivers, then choose features from what they say.
-2. Make account deletion real.
-3. Check email addresses at sign-up.
+2. Check email addresses at sign-up.

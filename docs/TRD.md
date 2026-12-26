@@ -54,11 +54,21 @@ Without keys for the last three, the API runs in demo mode with made-up patients
 
 The database calls use the Supabase client with separate values, never text joined into a query. That was checked by reading the code. The attack test itself runs without a database.
 
+## How an account is deleted
+
+| Choice | Why |
+|---|---|
+| The order is files, patient records, access and chats, sign-in, then the profile | If one step fails, the person can still sign in and try again |
+| The user row is emptied, not removed | The database deletes everything linked to a removed user, including notes in other families' records |
+| It is refused while others still use the person's patient record | They would lose it without warning |
+| Demo accounts are refused by the server, not only hidden on the page | Anyone can sign in to them |
+
 ## What these tests do not show
 
 - They ran on one laptop in demo mode. They say nothing about the speed of the live site or of Supabase.
 - They were written by the person who wrote the app. Nobody independent has looked for weaknesses.
-- A sign-in token stays valid for up to 7 days after signing out or changing a password.
+- A sign-in token stays valid for up to 7 days after signing out or changing a password. It stops at once when the account is deleted.
+- Account deletion was checked against a stand-in for Supabase, not the real one.
 - The sign-in limit trusts the address given by the hosting company's proxy, so it depends on that set-up.
 
 ## Run the checks
