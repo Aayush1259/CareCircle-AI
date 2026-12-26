@@ -29,3 +29,6 @@ Supabase.txt
 **/test_signup.js
 **/test_signup.json
 supabase_migrations.sql
+
+# Language file that the picture reader downloads
+*.traineddata
