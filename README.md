@@ -2,6 +2,8 @@
 
 A web app for families who share someone's care. It turns a medical PDF into a summary, tasks and dates, and shows each person only what their role allows.
 
+**[Open the live demo](https://carecircle-ai.netlify.app/)** and sign in with `demo@carecircle.ai` and `Demo1234!`. The free server sleeps when nobody uses it, so the first page can take about a minute.
+
 **Student project with made-up patients. It is not ready for real medical data:** sign-up does not yet check that a person owns their email address. Emergency links do not end by themselves, because the card is meant to stay on a fridge, but the caregiver can cancel them at any time.
 
 The project is set up as a TypeScript monorepo with:
@@ -139,7 +141,7 @@ One doctor, nurse or family can look after several patients. These rules keep th
 
 `isolation.test.ts` reads the routes from `server.ts` and tries each private one as a person from another family, so a new route is covered as soon as it is added.
 
-The database rules for this are in `supabase/migrations/0006_multi_patient_access.sql`. They have not been run on a live database yet.
+The database rules for this are in `supabase/migrations/0006_multi_patient_access.sql`. They were run on the live database on December 30, 2026.
 
 ## Testing
 
@@ -175,6 +177,21 @@ Verified locally with:
 - Supabase is the source of truth for auth, storage, and database state.
 - `JWT_SECRET` is required outside tests.
 
+## Words used here
+
+| Word | What it means |
+| --- | --- |
+| Access rules (row level security) | The database itself checks who may read each row, even if the app has a mistake |
+| OCR | Reading the text inside a scanned page or a photo |
+| Adherence | Whether medicines were taken as planned |
+| Vitals | Body measurements, such as blood pressure and heart rate |
+| Token (JWT) | A signed pass the server gives you when you sign in, so it knows who is asking |
+| API | The part of the app on the server. The web page asks it for data |
+| Migration | A file of database changes, run once and in order |
+| Monorepo | Several parts of one project kept in one repository |
+| Demo mode | The app running with made-up patients and no real accounts |
+| Stress test | Many people using the app at the same moment, to see what breaks |
+
 ## Documentation
 
 - [Product requirements](./docs/PRD.md)
@@ -184,16 +201,12 @@ Verified locally with:
 - [Supabase setup guide](./docs/SUPABASE_SETUP_GUIDE.md)
 - [Secrets and GitHub setup](./docs/SECRETS_AND_GITHUB_SETUP.md)
 
-## Recent hardening
+## Security fixes made
 
-This repo now includes a security and cleanup pass that:
-
-- removes the unsafe token-length auth bypass
-- requires `JWT_SECRET` outside tests
-- redacts demo bootstrap data by role
-- tightens document and journal access behavior
-- cleans stale local/dev artifacts from version control
-- aligns the README and config with the live Netlify + Render + Supabase deployment
+- An early version accepted any sign-in token that was long enough. Now every token is checked.
+- The server does not start without its secret signing key (`JWT_SECRET`), except in tests.
+- The first data the app loads contains only what that person's role may see.
+- Documents and journal notes follow the same access rules as everything else.
 
 ## Roadmap
 
