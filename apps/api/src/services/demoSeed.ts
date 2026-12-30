@@ -98,7 +98,9 @@ export const initializeSupabaseDemoSeed = async () => {
   await Promise.all(snapshot.tasks.map((record) => persistenceService.persistTask(record)));
   await Promise.all(snapshot.activityEvents.map((record) => persistenceService.persistActivityEvent(record)));
   await Promise.all(snapshot.activityReactions.map((record) => persistenceService.persistActivityReaction(record)));
-  await Promise.all(snapshot.settings.map((record) => persistenceService.persistSettings(record)));
+  // Hannah is in the story but has no account, so the database would refuse her settings.
+  const accountSettings = snapshot.settings.filter((record) => seededAccountIds.has(record.userId));
+  await Promise.all(accountSettings.map((record) => persistenceService.persistSettings(record)));
   await Promise.all(snapshot.securityAuditLogs.map((record) => persistenceService.persistAuditLog(record)));
 
   await Promise.all(
