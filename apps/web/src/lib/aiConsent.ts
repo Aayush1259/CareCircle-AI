@@ -11,7 +11,6 @@ export const getAiChoice = (): AiChoice | null => {
   return saved === "yes" || saved === "no" ? saved : null;
 };
 export const setAiChoice = (choice: AiChoice) => window.localStorage.setItem(storageKey, choice);
-export const clearAiChoice = () => window.localStorage.removeItem(storageKey);
 
 /** The dialog registers itself here. */
 export const registerAiDialog = (ask: Ask) => {

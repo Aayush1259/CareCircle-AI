@@ -25,24 +25,6 @@ export const formatDate = (value?: string) =>
       }).format(parseDate(value))
     : "";
 
-export const formatTime = (value?: string) => {
-  if (!value) return "";
-  if (value.includes("T")) {
-    return new Intl.DateTimeFormat("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-    }).format(new Date(value));
-  }
-
-  const [hour, minute] = value.split(":").map(Number);
-  const date = new Date();
-  date.setHours(hour, minute, 0, 0);
-  return new Intl.DateTimeFormat("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(date);
-};
-
 export const relativeTime = (value?: string) => {
   if (!value) return "";
   const now = Date.now();

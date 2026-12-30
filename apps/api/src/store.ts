@@ -440,8 +440,6 @@ export const updateFamilyMessage = (messageId: string, updates: Partial<FamilyMe
   return message;
 };
 
-export const getFeedbackRecords = () => feedbackRecords;
-
 export const addFeedbackRecord = (feedback: FeedbackRecord) => {
   feedbackRecords.unshift(feedback);
   return feedback;
